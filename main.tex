@@ -3,8 +3,14 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,array}
 \usepackage[margin=1in]{geometry}
+\emergencystretch=1.5em
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\pdfstringdefDisableCommands{%
+  \def\Ev{Ev}%
+  \def\LHS{LHS}%
+  \def\RHS{RHS}%
+}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
@@ -340,7 +346,7 @@ Equivalently, $\sum_{\ell(\mu)\le 2N+1, \mu \text{ even}} s_\mu(x_1,\dots,x_{2N+
 \end{proposition}
 
 \begin{proof}
-Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (in our Lean~4 formalization, the corresponding finite-degree torus pairings are proved division-freely via Weyl's bialternant expansion \texttt{vdmPoly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant} in \texttt{Alternant.lean}, the paired-row characterization \texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired} in \texttt{Character\allowbreak Duality.lean}, and the Schur constant-term evaluations \texttt{ct\_\allowbreak sympEval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orthEval\_\allowbreak alternant\_\allowbreak sum} in \texttt{Weyl\allowbreak Duality.lean}):
+Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (in our Lean~4 formalization, the corresponding finite-degree torus pairings are proved division-freely via Weyl's bialternant expansion \texttt{vdm\allowbreak Poly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant} in \texttt{Alternant.\allowbreak lean}, the paired-row characterization \texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired} in \texttt{Character\allowbreak Duality.\allowbreak lean}, and the Schur constant-term evaluations \texttt{ct\_\allowbreak symp\allowbreak Eval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orth\allowbreak Eval\_\allowbreak alternant\_\allowbreak sum} in \texttt{Weyl\allowbreak Duality.\allowbreak lean}):
 \begin{enumerate}
 \item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1, c_1, c_2, c_2, \dots, c_N, c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1, m_1, m_2+1, m_2, \dots, m_N+1, m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian
 \[
@@ -377,7 +383,7 @@ in $\mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$. Under this specialization:
 \end{equation}
 To see \eqref{eq:sp-schur-ct}, evaluate the Vandermonde determinant $a_{\delta_{2N}}(y)$ at $y = (u_1,u_1^{-1},\dots,u_N,u_N^{-1})$. Since $u_a^{-1}(u_a - u_b)(u_a - u_b^{-1}) = u_a + u_a^{-1} - u_b - u_b^{-1}$, each cross-pair $1 \le a < b \le N$ satisfies
 \begin{align}
-(u_a - u_b)(u_a - u_b^{-1})(u_a^{-1} - u_b)(u_a^{-1} - u_b^{-1})
+(u_a - u_b)&(u_a - u_b^{-1})(u_a^{-1} - u_b)(u_a^{-1} - u_b^{-1}) \nonumber\\
 &= \bigl[u_a^{-1}(u_a - u_b)(u_a - u_b^{-1})\bigr] \cdot \bigl[-u_a(u_a^{-1} - u_b)(u_a^{-1} - u_b^{-1})\bigr] \nonumber\\
 &= -\bigl(u_a + u_a^{-1} - u_b - u_b^{-1}\bigr)^2. \label{eq:four-fac}
 \end{align}
@@ -416,7 +422,7 @@ Under this specialization:
 \[
 \bigl(1 + \tau_k(u)\bigr)^2 - \bigl(1 + \tau_{2k}(u)\bigr) = \tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u).
 \]
-\item Next, compute the $(2N+1)$-variable Vandermonde determinant $a_{\delta_{2N+1}}(x)$ at $x = (u_1,u_1^{-1},\dots,u_N,u_N^{-1},1)$:
+\item Next, compute the $(2N+1)$-variable Vandermonde determinant $a_{\delta_{2N+1}}(x)$ at $x = (u_1,\allowbreak u_1^{-1},\allowbreak \dots,\allowbreak u_N,\allowbreak u_N^{-1},\allowbreak 1)$:
 \begin{align*}
 a_{\delta_{2N+1}}(x)
 &= a_{\delta_{2N}}(u_1,u_1^{-1},\dots,u_N,u_N^{-1}) \prod_{a=1}^N (u_a - 1)(u_a^{-1} - 1) \\
@@ -918,7 +924,7 @@ where $\Phi(B_N) = \{\pm e_a : 1 \le a \le N\} \cup \{\pm e_a \pm e_b : 1 \le a 
 = 2 \sum_{m \ge 1} (-1)^m \log(1 - x q^m)
 = \log \prod_{m \ge 1} \left(\frac{1 - q^{2m} x}{1 - q^{2m-1} x}\right)^2,
 \]
-exponentiation yields \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int}. (In our Lean~4 formalization \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthogonal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak symplectic\_\allowbreak product}, we avoid analytic logarithms over Laurent rings by proving $(q)$-adic stabilization of the $M$-truncated finite $q$-products for $M \ge d$ and verifying that both sides satisfy the same first-order Euler differential equation $q \frac{d}{dq}\mathcal{F} = \Omega_L \mathcal{F}$ with $\mathcal{F}(0) = 1$ in $\mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}][[q]]$.) \qedhere
+exponentiation yields \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int}. (In our Lean~4 formalization \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthog\allowbreak onal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak sym\allowbreak plectic\_\allowbreak product}, we avoid analytic logarithms over Laurent rings by proving $(q)$-adic stabilization of the $M$-truncated finite $q$-products for $M \ge d$ and verifying that both series satisfy the first-order Euler differential equation $q \frac{d}{dq}\mathcal{F} = \Omega_L \mathcal{F}$ with $\mathcal{F}(0) = 1$ over $\mathbb{Q}[u_1^{\pm 1},\allowbreak\dots,\allowbreak u_N^{\pm 1}][[q]]$.) \qedhere
 \end{enumerate}
 \end{proof}
 
@@ -949,20 +955,20 @@ $c_3(d)$ & $101402$ & $-171816$ & $288141$ & $-478328$ & $787359$ & $-1285056$ &
 
 \section{Formal Verification in Lean 4 and Computational Audit}\label{sec:lean}
 
-\begingroup\emergencystretch=2em
+\begingroup\emergencystretch=3.5em
 To eliminate any possibility of subtle sign, multiplicity, boundary-case, or constant-term errors, we formalized the entire algebraic theory, all intermediate propositions and lemmas, and all main theorem statements in the Lean~4 interactive theorem prover (\texttt{leanprover/lean4:v4.37.1}) built against \texttt{Mathlib4} (\texttt{v4.37.1}).
 
 \subsection{Architecture of the Lean~4 Formalization}
 
 The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files (the root import module \texttt{SymmetricRiordanEv.lean} of $10$ lines together with $8$ core modules) totaling $16{,}157$ lines of code ($10 + 937 + 534 + 1{,}189 + 1{,}384 + 3{,}538 + 2{,}165 + 6{,}134 + 266 = 16{,}157$), with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero \texttt{native\_decide}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
 \begin{enumerate}
-\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, Frobenius constant-term symmetric-group character evaluation (\texttt{chi}) and zero-padding invariance (\texttt{chi\_\allowbreak eq\_\allowbreak frobeniusEval}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$.
+\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, Frobenius constant-term symmetric-group character evaluation (\texttt{chi}) and zero-padding invariance (\texttt{chi\_\allowbreak eq\_\allowbreak frobenius\allowbreak Eval}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhan\allowbreak LHS} and \texttt{amdeberhan\allowbreak RHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$.
 \item \texttt{WestremEv.lean} ($534$ lines): Formal proofs of Lemma~\ref{lem:ev-powersum} (\texttt{sum\_\allowbreak Ev\_\allowbreak signed\_\allowbreak pSum} and \texttt{sum\_\allowbreak Ev\_\allowbreak unsigned\_\allowbreak pSum}) and Lemma~\ref{lem:first-row-vanish}(b) (\texttt{sum\_\allowbreak Ev\_\allowbreak signed\_\allowbreak chi\_\allowbreak eq\_\allowbreak zero\_\allowbreak of\_\allowbreak head\_\allowbreak gt}).
-\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and Weyl's division-free bialternant identity (\texttt{vdmPoly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant}).
-\item \texttt{CharacterDuality.lean} ($1{,}384$ lines): Partition conjugation involution (\texttt{conj\_\allowbreak conj}), paired-row characterization of $\mathcal{C}_{2N}(2n)$ (\texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired}), Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation (\texttt{charList\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}), and sign-conjugate character duality (\texttt{chi\_\allowbreak conj}).
-\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonal\allowbreak Kernel} and \texttt{symplectic\allowbreak Kernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation (\texttt{ct\_\allowbreak sympEval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orthEval\_\allowbreak alternant\_\allowbreak sum}), and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_\allowbreak eq\_\allowbreak orthogonal\_\allowbreak ct} and \texttt{amdeberhanRHS\_\allowbreak eq\_\allowbreak symplectic\_\allowbreak ct}).
-\item \texttt{MainTheorems.lean} ($2{,}165$ lines): Lemma~\ref{lem:inj-lattice} (\texttt{ct\_\allowbreak mapLattice\_\allowbreak of\_\allowbreak injective}), Lemma~\ref{lem:first-row-vanish}(a) (\texttt{Rc\_\allowbreak set\_\allowbreak two\_\allowbreak eq\_\allowbreak singleton}), Lemma~\ref{lem:conj-diff} (\texttt{amdeberhan\_\allowbreak sub\_\allowbreak eq\_\allowbreak boundary\_\allowbreak signedEvSum}), and complete proofs of Theorem~\ref{thm:conj-2-3}, Theorem~\ref{thm:n2}, and Theorem~\ref{thm:threshold-dichotomy}.
-\item \texttt{GeneratingFunctions.lean} ($6{,}134$ lines): Proposition~\ref{prop:cycle-index} (\texttt{cycleIndexSum\_\allowbreak recurrence} and \texttt{cycleIndexSum\_\allowbreak eq\_\allowbreak coeff\_\allowbreak molienProductSeries}), complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak rational\_\allowbreak gf}, and $n = 7$ odd-parity phase transition \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak odd\_\allowbreak phase\_\allowbreak transition}), $(q)$-adic finite-horizon product stabilization (\texttt{coeff\_\allowbreak adjointQProductTrunc\_\allowbreak stabilize}), and complete proof of Theorem~\ref{thm:conj-6-2}(a)--(c) (including \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthogonal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak symplectic\_\allowbreak product} for all $N \ge 0$).
+\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and Weyl's division-free bialternant identity (\texttt{vdm\allowbreak Poly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant}).
+\item \texttt{Character\allowbreak Duality.lean} ($1{,}384$ lines): Partition conjugation involution (\texttt{conj\_\allowbreak conj}), paired-row characterization of $\mathcal{C}_{2N}(2n)$ (\texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired}), Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation (\texttt{char\allowbreak List\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}), and sign-conjugate character duality (\texttt{chi\_\allowbreak conj}).
+\item \texttt{Weyl\allowbreak Duality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonal\allowbreak Kernel} and \texttt{symplectic\allowbreak Kernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation (\texttt{ct\_\allowbreak symp\allowbreak Eval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orth\allowbreak Eval\_\allowbreak alternant\_\allowbreak sum}), and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhan\allowbreak LHS\_\allowbreak eq\_\allowbreak orthog\allowbreak onal\_\allowbreak ct} and \texttt{amdeberhan\allowbreak RHS\_\allowbreak eq\_\allowbreak sym\allowbreak plectic\_\allowbreak ct}).
+\item \texttt{Main\allowbreak Theorems.lean} ($2{,}165$ lines): Lemma~\ref{lem:inj-lattice} (\texttt{ct\_\allowbreak map\allowbreak Lattice\_\allowbreak of\_\allowbreak injective}), Lemma~\ref{lem:first-row-vanish}(a) (\texttt{Rc\_\allowbreak set\_\allowbreak two\_\allowbreak eq\_\allowbreak singleton}), Lemma~\ref{lem:conj-diff} (\texttt{amdeberhan\_\allowbreak sub\_\allowbreak eq\_\allowbreak boundary\_\allowbreak signed\allowbreak Ev\allowbreak Sum}), and complete proofs of Theorem~\ref{thm:conj-2-3}, Theorem~\ref{thm:n2}, and Theorem~\ref{thm:threshold-dichotomy}.
+\item \texttt{Generating\allowbreak Functions.lean} ($6{,}134$ lines): Proposition~\ref{prop:cycle-index} (\texttt{cycle\allowbreak Index\allowbreak Sum\_\allowbreak recurrence} and \texttt{cycle\allowbreak Index\allowbreak Sum\_\allowbreak eq\_\allowbreak coeff\_\allowbreak molien\allowbreak Product\allowbreak Series}), complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak rational\_\allowbreak gf}, and $n = 7$ odd-parity phase transition \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak odd\_\allowbreak phase\_\allowbreak transition}), $(q)$-adic finite-horizon product stabilization (\texttt{coeff\_\allowbreak adjoint\allowbreak QProduct\allowbreak Trunc\_\allowbreak stabilize}), and complete proof of Theorem~\ref{thm:conj-6-2}(a)--(c) (including \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthog\allowbreak onal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak sym\allowbreak plectic\_\allowbreak product} for all $N \ge 0$).
 \item \texttt{AxiomAudit.lean} ($266$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $40$ audited theorems, propositions, and lemmas depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.\allowbreak sound}.
 \end{enumerate}
 
@@ -974,6 +980,7 @@ Table~\ref{tab:lean-map} summarizes the complete correspondence between the $40$
 \centering
 \caption{Complete correspondence between paper results and the $40$ formally verified, axiom-audited Lean~4.37.1 theorems.}\label{tab:lean-map}
 \scriptsize
+\setlength{\tabcolsep}{4.2pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Paper Result / Specification & Lean~4 Identifier & Module \\
@@ -985,9 +992,9 @@ Murnaghan--Nakayama rim-hook recurrence & \texttt{charList\_cons\_eq\_sum\_maya}
 Transpose character duality \eqref{eq:conj-char} & \texttt{chi\_conj} & \texttt{CharacterDuality.lean} \\
 Lemma~\ref{lem:ev-powersum} (signed $\Ev(\lambda)$ power sums) & \texttt{sum\_Ev\_signed\_pSum} & \texttt{WestremEv.lean} \\
 Lemma~\ref{lem:ev-powersum} (unsigned $\Ev(\lambda)$ power sums) & \texttt{sum\_Ev\_unsigned\_pSum} & \texttt{WestremEv.lean} \\
-Proposition~\ref{prop:littlewood} (Weyl bialternant form) & \texttt{vdmPoly\_mul\_symm\_eq\_sum\_alternant} & \texttt{Alternant.lean} \\
-Proposition~\ref{prop:littlewood}(a) / \eqref{eq:sp-schur-ct} ($Sp(2N)$ Schur ct) & \texttt{ct\_sympEval\_alternant} & \texttt{WeylDuality.lean} \\
-Proposition~\ref{prop:littlewood}(b) / \eqref{eq:orth-schur-ct} ($O(2N+1)$ Schur ct) & \texttt{two\_pow\_orthEval\_alternant\_sum} & \texttt{WeylDuality.lean} \\
+Prop.~\ref{prop:littlewood} (Weyl bialternant form) & \texttt{vdmPoly\_mul\_symm\_eq\_sum\_alternant} & \texttt{Alternant.lean} \\
+Prop.~\ref{prop:littlewood}(a) / \eqref{eq:sp-schur-ct} ($Sp(2N)$ Schur ct) & \texttt{ct\_sympEval\_alternant} & \texttt{WeylDuality.lean} \\
+Prop.~\ref{prop:littlewood}(b) / \eqref{eq:orth-schur-ct} ($O(2N+1)$ Schur ct) & \texttt{two\_pow\_orthEval\_alternant\_sum} & \texttt{WeylDuality.lean} \\
 Theorem~\ref{thm:weyl-duality} ($O(2N+1)$ Weyl ct, LHS) & \texttt{amdeberhanLHS\_eq\_orthogonal\_ct} & \texttt{WeylDuality.lean} \\
 Theorem~\ref{thm:weyl-duality} ($Sp(2N)$ Weyl ct, RHS) & \texttt{amdeberhanRHS\_eq\_symplectic\_ct} & \texttt{WeylDuality.lean} \\
 Lemma~\ref{lem:inj-lattice} (injective lattice $\ct$ invariance) & \texttt{ct\_mapLattice\_of\_injective} & \texttt{MainTheorems.lean} \\
@@ -1004,8 +1011,8 @@ Theorem~\ref{thm:threshold-dichotomy}(a) (top-row reduction) & \texttt{signedEvS
 Theorem~\ref{thm:threshold-dichotomy}(b) (threshold $n \le 2N+1$) & \texttt{amdeberhan\_eq\_below\_threshold} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$ for $N \ge 3$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:threshold-dichotomy}(d) ($N \in \{1,2\}$ dichotomy) & \texttt{universal\_partition\_dichotomy} & \texttt{MainTheorems.lean} \\
-Proposition~\ref{prop:cycle-index}(a) (cycle-index recurrence) & \texttt{cycleIndexSum\_recurrence} & \texttt{GeneratingFunctions.lean} \\
-Proposition~\ref{prop:cycle-index}(b) (Molien--Weyl series) & \texttt{cycleIndexSum\_eq\_coeff\_molienProductSeries} & \texttt{GeneratingFunctions.lean} \\
+Prop.~\ref{prop:cycle-index}(a) (cycle-index recurrence) & \texttt{cycleIndexSum\_recurrence} & \texttt{GeneratingFunctions.lean} \\
+Prop.~\ref{prop:cycle-index}(b) (Molien--Weyl series) & \texttt{cycleIndexSum\_eq\_coeff\_molienProductSeries} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-1} ($(1-t^2)^3 H_1(t) = 1$) & \texttt{conjecture\_6\_1\_powerSeries} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-1} (Conjecture~6.1 LHS) & \texttt{conjecture\_6\_1\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-1} (Conjecture~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
