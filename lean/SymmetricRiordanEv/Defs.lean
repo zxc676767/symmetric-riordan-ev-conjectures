@@ -22,7 +22,7 @@ public import Mathlib.Tactic
 
 This module sets up the foundational definitions matching Hemmer, Straub, and Westrem,
 *New Identities in the Character Table of Symmetric Groups involving Riordan Numbers*,
-Electron. J. Combin. **33**(1) (2026), P1.50 (`arXiv:2509.02796`):
+Electron. J. Combin. **33**(1) (2026), Paper P1.57, 17 pp., `doi:10.37236/14401` (`arXiv:2509.02796`):
 
 - `Partition n`: integer partitions `λ = (λ₁ ≥ λ₂ ≥ ⋯ ≥ λᵣ > 0)` of `n`, equipped with a
   constructive `Fintype` and `DecidableEq` instance;

@@ -13,7 +13,7 @@ Duality (`CharacterDuality.lean`), and First-Row Vanishing (`WestremEv.lean`), t
 1. **Theorem 2 (`conjecture_2_3_all_partitions`, `conjecture_2_3_two_row_form`,
    `conjecture_2_3_closed_ct`, `conjecture_2_3_scale_invariance`)**:
    Complete proof of Conjecture 2.3 of Hemmer, Straub, and Westrem (*Electron. J. Combin.* 33(1),
-   2026, P1.50) for **all** partitions `λ ⊢ n`, together with the explicit univariate constant-term
+   2026, Paper P1.57) for **all** partitions `λ ⊢ n`, together with the explicit univariate constant-term
    formula `2^{ℓ(λ)} ct[(1 - u) ∏_{k ∈ λ} (u^{-k} + 1 + u^k)]` and universal scale invariance
    `amdeberhanLHS 1 (c • η) = 2^{ℓ(η)} ct[∏_{k ∈ η} (u^{-k} + 1 + u^k)]` for all `c ≥ 2` and all
    partitions `η`.

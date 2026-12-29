@@ -28,30 +28,28 @@
 
 \title[Orthogonal--Symplectic Weyl Duality and Symmetric Group Conjectures]{Orthogonal--Symplectic Weyl Duality and Complete Resolutions of Symmetric Group Character Conjectures of Amdeberhan and Hemmer--Straub--Westrem}
 
-\author{Formal Mathematical Research Collaboration}
-\date{December 29, 2026}
+\author{zxc676767} % Replace with full legal name and affiliation prior to journal submission
+\date{December 30, 2026}
 \subjclass[2020]{Primary 20C30, 05E05; Secondary 05E10, 20G05, 05A15, 68V20}
 \keywords{Symmetric group characters, Riordan numbers, even-part doubling operator, Schur functions, Littlewood identities, orthogonal and symplectic Weyl groups, constant-term identities, Molien--Weyl series, Lean 4 formal verification}
 
 \begin{document}
 
 \begin{abstract}
-Motivated by a question of Tewodros Amdeberhan on character tables of symmetric groups and Riordan numbers, Hemmer, Straub, and Westrem (\emph{Electron.\ J.\ Combin.}\ \textbf{33}(1), 2026, Paper P1.50) introduced the $2^{\ell(\lambda)}$-element multiset $\Ev(\lambda)$ of partitions of $2n$ obtained from $\lambda \vdash n$ by independently either doubling a part ($k \mapsto 2k$) or duplicating it ($k \mapsto (k,k)$), and posed five open problems (Questions~2.1 and~2.2 and Conjectures~2.3, 6.1, and~6.2) comparing signed character sums over even-row shapes of length at most $2N+1$ against unsigned character sums over even-column shapes of length at most $2N$.
+Motivated by a question of Tewodros Amdeberhan on character tables of symmetric groups and Riordan numbers, Hemmer, Straub, and Westrem (\emph{Electron.\ J.\ Combin.}\ \textbf{33}(1), 2026, Paper~P1.57) introduced the $2^{\ell(\lambda)}$-element multiset $\Ev(\lambda)$ of partitions of $2n$ obtained from $\lambda \vdash n$ by independently either doubling a part ($k \mapsto 2k$) or duplicating it ($k \mapsto (k,k)$), and posed five open problems (Questions~2.1 and~2.2 and Conjectures~2.3, 6.1, and~6.2) comparing signed character sums over even-row shapes of length at most $2N+1$ against unsigned character sums over even-column shapes of length at most $2N$.
 
-We establish an \emph{Orthogonal--Symplectic Weyl Constant-Term Duality} expressing both character sums for arbitrary $N \ge 0$ and arbitrary $\lambda \vdash n$ as explicit Laurent constant terms over an $N$-torus against the Weyl integration kernels of $SO(2N+1)$ (type $B_N$) and $USp(2N)$ (type $C_N$). Using this duality together with a Murnaghan--Nakayama top-row reduction and a universal cycle-index differential recurrence, we resolve the conjectures of Hemmer, Straub, and Westrem:
+While ranks $N = 1$ and $N = 2$ have recently been treated via symmetric-function and rational specialization methods by Patel (for $N = 1$) and by Ma and Zhang (for Conjecture~6.1 and the $N = 2$ equalities), higher-rank classifications for $N \ge 3$ and the closed generating series at $N = 2$ remained open. In this paper we establish a general-rank \emph{Orthogonal--Symplectic Weyl Constant-Term Duality} expressing both character sums for arbitrary $N \ge 0$ and arbitrary $\lambda \vdash n$ as explicit Laurent constant terms over an $N$-torus against the Weyl integration kernels of $SO(2N+1)$ (type $B_N$) and $USp(2N)$ (type $C_N$). Combining this duality with a Murnaghan--Nakayama top-row reduction and a universal cycle-index differential recurrence yields four main advances together with unified, formally verified proofs of the rank-$1$ and rank-$2$ conjectures:
 \begin{enumerate}
-\item We prove \textbf{Conjecture~2.3} ($N = 1$) in full generality for \emph{all} partitions $\lambda \vdash n$ (previously known only for single-part-size rectangles $\lambda = (c^d)$), obtain the closed constant-term formula $2^{\ell(\lambda)} [u^0]\bigl((1-u)\prod_{k\in\lambda}(u^{-k}+1+u^k)\bigr)$, and discover a universal scale-invariance theorem for all scaled partitions $c \cdot \eta$ with $c \ge 2$.
-\item We answer \textbf{Question~2.2} and \textbf{Question~2.1} affirmatively at $N = 2$ for \emph{all} partitions $\lambda \vdash n$ and all $n \ge 0$ via the root-lattice isomorphism $B_2 \cong C_2$ ($\mathfrak{so}_5 \cong \mathfrak{sp}_4$).
-\item We determine the \emph{complete classification} for \textbf{Question~2.2} across all $N \ge 1$: universal equality holds for $n \le 2N+1$ for every $N \ge 0$, but fails at the sharp threshold $n = 2N+2$ for every $N \ge 3$ on $\lambda_N = (2N-1,2,1) \vdash 2N+2$ with universal constant discrepancy $\LHS(N,\lambda_N) - \RHS(N,\lambda_N) = +8$. Hence Question~2.2 holds for all partitions if and only if $N \in \{1,2\}$.
-\item We prove \textbf{Conjecture~6.1} for all $n \ge 0$, showing that the centralizer-weighted $N=1$ sum has rational generating series $(1 - t^2)^{-3}$ and equals $\binom{n/2+2}{2}$ for even $n$ and $0$ for odd $n$.
-\item For \textbf{Question~2.1} at $N = 2$, we establish the exact $10$-root $Sp(4)$ Molien--Weyl inverse-square product representation and derive the Gorenstein palindromic rational generating function
+\item \textbf{Complete all-rank classification of Question~2.2}: We prove a top-row character reduction on $\Ev(\lambda)$, establish universal partition-wise equality for $0 \le n \le 2N+1$ across \emph{all} $N \ge 0$, and construct the universal sharp-threshold counterexample family $\lambda_N = (2N-1,2,1) \vdash 2N+2$ for every $N \ge 3$ with constant discrepancy $\LHS(N,\lambda_N) - \RHS(N,\lambda_N) = 0 - (-8) = +8$. Hence Question~2.2 holds for all partitions if and only if $N \in \{1,2\}$.
+\item \textbf{Gorenstein rational generating function $H_2(t)$ and $n = 7$ odd-parity phase transition}: For Question~2.1 at $N = 2$, we establish the $10$-weight $Sp(4)$ Molien--Weyl inverse-square product formula and prove in closed form (and formally verify in Lean~4) the $14$th-degree Gorenstein palindromic rational generating function
 \[
 H_2(t) = \frac{1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}}{(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)},
 \]
-explaining the odd-parity phase transition from $0,0,0$ at $n=1,3,5$ to $2,10,36,104,\dots$ starting at $n=7$.
-\item We prove Amdeberhan's $q$-series \textbf{Conjecture~6.2} identically to all orders in $\mathbb{Q}[[q]]$ for $N \in \{1,2\}$ and up to order $q^{2N+1}$ for all $N \ge 0$, and reformulate the general-$N$ conjecture as an equality of Langlands-dual adjoint Haar integrals over $SO(2N+1)$ and $USp(2N)$.
+explaining the odd-parity phase transition from $0,0,0$ at $n = 1,3,5$ to $2,10,36,104,\dots$ ($> 0$ for every odd $n \ge 7$).
+\item \textbf{Amdeberhan's $q$-series Conjecture~6.2 and Langlands-dual $q$-harmonic integrals}: We prove Conjecture~6.2 to all orders in $\mathbb{Q}[[q]]$ for $N \in \{1,2\}$ and up to order $q^{2N+1}$ for all $N \ge 0$, reformulate the general-$N$ series as Langlands-dual infinite $q$-product adjoint Haar integrals over $SO(2N+1)$ and $USp(2N)$, and uncover exact higher-rank cancellation at $N = 3$ through at least $q^{24}$.
+\item \textbf{Unified Weyl-duality proofs and full Lean~4 verification at $N = 1, 2$}: Via injective lattice endomorphisms of $\mathbb{Z}$ and $\mathbb{Z}^2$ ($B_2 \cong C_2$), Theorem~\ref{thm:weyl-duality} immediately yields Conjecture~2.3, the closed univariate constant-term formula and universal $c \ge 2$ scale invariance at $N = 1$, Conjecture~6.1 ($(1 - t^2)^{-3}$), and Questions~2.1 and~2.2 at $N = 2$.
 \end{enumerate}
-All core algebraic theorems (19 main theorem statements across 11,140 lines of code) have been formally verified in Lean~4.37.1 with Mathlib4 using zero \texttt{sorry}s and zero custom axioms.
+All core algebraic theorems ($21$ main theorem statements across $14{,}425$ lines of code, including the rational closed form of $H_2(t)$ and its $n = 7$ odd-parity phase transition) have been formally verified in Lean~4.37.1 with Mathlib4 using zero \texttt{sorry}s and zero custom axioms.
 \end{abstract}
 
 \maketitle
@@ -66,7 +64,7 @@ for the centralizer order of cycle type $\lambda$ in $S_n$, where $m_k(\lambda)$
 
 \subsection{The Even-Doubling Family $\Ev(\lambda)$ and Open Problems}
 
-Motivated by an observation of Amdeberhan \cite{AmdeberhanMO} expressing Riordan numbers through signed column sums in the character table of $S_{2n}$ over the even-doubling family $\Ev(1^n)$, Hemmer, Straub, and Westrem \cite{HSW2026} (building on Westrem's thesis work \cite{Westrem2025}) introduced a natural branching operation sending each partition $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$ to an indexed family $\Ev(\lambda)$ of $2^{\ell(\lambda)}$ partitions of $2n$.
+Motivated by an observation of Amdeberhan \cite{AmdeberhanMO} expressing Riordan numbers through signed column sums in the character table of $S_{2n}$ over the even-doubling family $\Ev(1^n)$, Hemmer, Straub, and Westrem \cite{HSW2026} (building on Westrem's symmetric-function identity \cite{Westrem2024}; see also their companion study of character-degree knapsack identities \cite{HSWKnapsack2026}) introduced a natural branching operation sending each partition $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$ to an indexed family $\Ev(\lambda)$ of $2^{\ell(\lambda)}$ partitions of $2n$. Related connections between Riordan and Motzkin numbers, $\mathfrak{sl}_2$ and $SO(3)$ representation invariants, oscillating and vacillating tableaux, and standard Young tableaux with rows of prescribed parity have been studied from complementary perspectives in \cite{MeilhanSuzuki2017,Okada2016,Jagenteufel2018,AmaralGilWeiner2026}.
 
 \begin{definition}[Indexed $\Ev(\lambda)$ family and classical shape sets]\label{def:ev-and-shapes}
 Let $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$. For each choice vector $\varepsilon = (\varepsilon_1,\dots,\varepsilon_\ell) \in \{0,1\}^\ell$, let $\tilde{\lambda}(\varepsilon) \vdash 2n$ be the partition obtained by sorting into weakly decreasing order the multiset of parts in which, for each $1 \le i \le \ell$:
@@ -124,6 +122,18 @@ hold? (They observed that \eqref{eq:q22} holds trivially for $n \le N$ and asked
 \sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\LHS(N,\lambda)}{z_\lambda} g_\lambda(q) = \sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\RHS(N,\lambda)}{z_\lambda} g_\lambda(q).
 \end{equation}
 \end{itemize}
+
+\subsection{Prior Work on Ranks $N = 1, 2$ and Our General-Rank Contributions}\label{subsec:prior-work}
+
+Shortly after the appearance of \cite{HSW2026}, two works resolved several of the low-rank ($N = 1, 2$) conjectures by symmetric-function specialization arguments. Patel \cite{Patel2026} proved Conjecture~2.3 ($N = 1$) for arbitrary partitions $\lambda \vdash n$ together with scale invariance for partitions with $\gcd(\lambda) > 1$. Building on Patel's method, Ma and Zhang \cite{MaZhang2026} proved the $N = 1$ centralizer-weighted Conjecture~6.1---observing its agreement with the Hilbert series $(1 - t^2)^{-3}$ of invariants of two binary quadratic forms computed by Benanti, Boumova, Drensky, Genov, and Koev \cite[Example~3.3]{Benanti2012}---and established the $N = 2$ equalities for Questions~2.1 and~2.2 and Conjecture~6.2 on paper, accompanied by a Lean~4 formalization covering the $N = 1$ case (\texttt{TrureTuring/Lean4Human}).
+
+Crucially, as Ma and Zhang explicitly noted in \cite{MaZhang2026}, higher-rank classifications for $N \ge 3$ were not covered by their specialization method; moreover, neither the closed rational generating function $H_2(t)$ governing Question~2.1 at $N = 2$ nor any Lean~4 formalization for $N \ge 2$ had been obtained. The primary contributions of the present paper address these general-rank, invariant-theoretic, and formal-verification questions:
+\begin{enumerate}
+\item \textbf{General-$N$ Orthogonal--Symplectic Weyl Constant-Term Duality (Theorem~\ref{thm:weyl-duality})}: We establish exact division-free Laurent constant-term representations for $\LHS(N,\lambda)$ and $\RHS(N,\lambda)$ valid for \emph{all} ranks $N \ge 0$ and all $\lambda \vdash n$ against the $SO(2N+1)$ and $USp(2N)$ Weyl kernels, and formally verify them in Lean~4 for arbitrary $N \ge 0$ (providing unified two-line lattice-endomorphism proofs at $N = 1$ and $N = 2$, including the first Lean~4 formalization of the $N = 2$ theorems).
+\item \textbf{Complete All-Rank Resolution of Question~2.2 (Theorem~\ref{thm:threshold-dichotomy})}: Combining a Murnaghan--Nakayama top-row character reduction on $\Ev(\lambda)$ with conjugate-shape parity cancellation, we prove the sharp universal threshold $\LHS(N,\lambda) = \RHS(N,\lambda)$ for all $n \le 2N+1$ and all $N \ge 0$, exhibit the explicit infinite counterexample family $\lambda_N = (2N-1,2,1) \vdash 2N+2$ with universal constant discrepancy $+8$ for every $N \ge 3$, and deduce the complete classification $N \in \{1,2\}$.
+\item \textbf{Explicit $14$th-Degree Gorenstein Rational Generating Function $H_2(t)$ and $n = 7$ Phase Transition (Theorem~\ref{thm:n2-gf}(b))}: We evaluate the $10$-weight $Sp(4)$ Molien--Weyl series in closed rational form---both analytically via iterated Cauchy torus residues and algebraically in Lean~4 via $D_4$-orbit wedge decomposition---connecting Question~2.1 at $N = 2$ to classical orthogonal and symplectic invariant Poincar\'e series \cite{Benanti2012,DrenskyHristova2017} and proving the exact odd-parity transition at $n = 7$.
+\item \textbf{Higher-Rank $q$-Harmonic Analysis of Conjecture~6.2 (Theorem~\ref{thm:conj-6-2} and Remark~\ref{rem:q62-n3})}: We prove universal agreement up to $q^{2N+1}$ for all $N \ge 0$, express $\mathcal{Q}^{\LHS}_N(q)$ and $\mathcal{Q}^{\RHS}_N(q)$ as Langlands-dual infinite $q$-product adjoint Haar integrals over $SO(2N+1)$ and $USp(2N)$, and verify exact cancellation of all partition-wise ($n \ge 8$) and class-averaged ($n = 12$) discrepancies at $N = 3$ through $q^{24}$.
+\end{enumerate}
 
 \subsection{Summary of Main Theorems}
 
@@ -311,7 +321,7 @@ Combining \eqref{eq:frobenius}, Lemma~\ref{lem:ev-powersum}, and \eqref{eq:alter
 
 \subsection{Littlewood Alternant Identities for $\mathcal{C}_{2N}$ and $\mathcal{R}_{2N+1}$}
 
-To sum \eqref{eq:lhs-alt-extract} and \eqref{eq:rhs-alt-extract} over all shapes $\mu \in \mathcal{R}_{2N+1}$ and $\mu \in \mathcal{C}_{2N}$, we use the classical Littlewood Schur-function summation identities \cite[Chapter~I.5, Ex.~5]{Macdonald1995} in division-free alternant form.
+To sum \eqref{eq:lhs-alt-extract} and \eqref{eq:rhs-alt-extract} over all shapes $\mu \in \mathcal{R}_{2N+1}$ and $\mu \in \mathcal{C}_{2N}$, we use the classical Littlewood Schur-function summation identities \cite{Littlewood1940}, \cite[Chapter~I.5, Ex.~5]{Macdonald1995} in division-free alternant form.
 
 \begin{proposition}[Division-free Littlewood alternant identities]\label{prop:littlewood}
 \leavevmode
@@ -794,7 +804,7 @@ Thus the numerator $(1 - t)^2$ of $A(t) = \frac{(1-t)^2}{(1-t^2)^3}$ cancels the
 \[
 (1 - t^2)^3 H_1(t) = \bigl((1 - t^2)^3 A(t)\bigr) \sum_{b \ge 0} (b+1) t^b = (1 - t)^2 \sum_{b \ge 0} (b+1) t^b = 1.
 \]
-Since $(1 - t^2)^{-3} = \sum_{m \ge 0} \binom{m+2}{2} t^{2m}$, equating coefficients of $t^n$ (and applying $\LHS(1,\lambda) = \RHS(1,\lambda)$ from Theorem~\ref{thm:conj-2-3}(a)) yields \eqref{eq:conj61-thm} for all $n \ge 0$.
+Since $(1 - t^2)^{-3} = \sum_{m \ge 0} \binom{m+2}{2} t^{2m}$, equating coefficients of $t^n$ (and applying $\LHS(1,\lambda) = \RHS(1,\lambda)$ from Theorem~\ref{thm:conj-2-3}(a)) yields \eqref{eq:conj61-thm} for all $n \ge 0$. (From an invariant-theoretic viewpoint, $H_1(t) = (1 - t^2)^{-3}$ coincides with the Molien--Poincar\'e series of $\Sym(\mathfrak{so}_3 \oplus \mathfrak{so}_3)^{SO(3)}$, i.e., simultaneous invariants of two binary quadratic forms \cite[Example~3.3]{Benanti2012}, \cite{DrenskyHristova2017,MaZhang2026}.)
 \end{proof}
 
 \section{The $N = 2$ Molien--Weyl Series, Gorenstein Rational Generating Function, and Odd-Parity Phase Transition}\label{sec:n2-gf}
@@ -841,7 +851,7 @@ Evaluating the finite sum of Cauchy residues at $v_0 \in \{\pm \sqrt{t}, \pm t, 
 \[
 H_2(t) = \frac{1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}}{(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)}.
 \]
-The numerator $N_2(t) = 1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}$ is palindromic ($t^{14} N_2(t^{-1}) = N_2(t)$) of degree $14$, while the denominator has degree $3\cdot 2 + 2\cdot 3 + 4\cdot 4 + 6 = 34$, reflecting the Gorenstein functional equation $H_2(t^{-1}) = (-1)^{10} t^{20} H_2(t)$ of the $Sp(4)$-invariant subring of $\Sym(\mathfrak{sp}_4 \oplus \mathfrak{sp}_4)$.
+The numerator $N_2(t) = 1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}$ is palindromic ($t^{14} N_2(t^{-1}) = N_2(t)$) of degree $14$, while the denominator has degree $3\cdot 2 + 2\cdot 3 + 4\cdot 4 + 6 = 34$, reflecting the Gorenstein functional equation $H_2(t^{-1}) = (-1)^{10} t^{20} H_2(t)$ of the $Sp(4)$-invariant subring of $\Sym(\mathfrak{sp}_4 \oplus \mathfrak{sp}_4)$ (compare the classical multi-module symplectic and orthogonal Hilbert series studied in \cite{Benanti2012,DrenskyHristova2017}). In our Lean~4 formalization (\texttt{question\_2\_1\_N2\_rational\_gf} in \texttt{GeneratingFunctions.lean}), we give a purely algebraic, contour-free proof of \eqref{eq:h2-rational} directly in $\mathbb{Q}[[t]]$ by decomposing $\Delta_{Sp(4)}$ into seven $D_4$-orbits, clearing opposite-root denominators via $(1 - t^2)^3 \sum_{q \ge 0}(q+1)(q+m+1)t^{m+2q} = (m+1)t^m - (m-1)t^{m+2}$, and summing the resulting polynomial-exponential series over the fundamental $D_4$ wedge $0 \le b \le a$ in $\mathbb{Z}^2$.
 
 \begin{table}[htbp]
 \centering
@@ -857,17 +867,17 @@ $h_2(n)$ & $0$ & $0$ & $0$ & $\mathbf{2}$ & $\mathbf{10}$ & $\mathbf{36}$ & $\ma
 \end{tabular}
 \end{table}
 
-Finally, to explain why the odd coefficients $[t^{2m+1}] H_2(t)$ vanish for $2m+1 \in \{1, 3, 5\}$ and jump to $+2$ at $n = 7$, extract the even/odd decomposition directly from \eqref{eq:h2-rational}. In the denominator $(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)$, every factor except $(1 - t^3)^2$ is a function of $t^2$. Writing
+Finally, to explain why the odd coefficients $[t^{2m+1}] H_2(t)$ vanish for $2m+1 \in \{1, 3, 5\}$ and jump to $+2$ at $n = 7$ (formally verified in \texttt{question\_2\_1\_N2\_odd\_phase\_transition}), extract the even/odd decomposition directly from \eqref{eq:h2-rational}. In the denominator $(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)$, every factor except $(1 - t^3)^2$ is a function of $t^2$. Writing
 \[
 \frac{1}{(1 - t^3)^2} = \frac{(1 + t^3)^2}{(1 - t^6)^2} = \frac{1 + 2t^3 + t^6}{(1 - t^6)^2}
 \]
-and multiplying $N_2(t) = (1 + 2t^4 + 3t^6 + 3t^8 + 2t^{10} + t^{14}) - 2t^3(1 + t^4 + t^8)$ by $(1 + t^6 + 2t^3)$ isolates the odd part $H_2^{\mathrm{odd}}(t) := \frac{1}{2}(H_2(t) - H_2(-t))$:
+and multiplying $N_2(t) = (1 + 2t^4 + 3t^6 + 3t^8 + 2t^{10} + t^{14}) - 2t^3(1 + t^4 + t^8)$ by $(1 + t^6 + 2t^3)$ yields $(1 + 2t^4 + 3t^8 + 3t^{12} + 2t^{16} + t^{20}) + 2t^7(1 + 2t^2 + 2t^4 + t^6)$ over $(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3$, isolating the odd part $H_2^{\mathrm{odd}}(t) := \frac{1}{2}(H_2(t) - H_2(-t))$:
 \begin{align}
 H_2^{\mathrm{odd}}(t)
 &= \frac{2t^3(1 + 2t^4 + 3t^6 + 3t^8 + 2t^{10} + t^{14}) - 2t^3(1 + t^6)(1 + t^4 + t^8)}{(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3} \nonumber\\
-&= \frac{2t^7\bigl(1 + 2t^2 + 2t^4 + 2t^6 + t^8\bigr)}{(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3}. \label{eq:h2-odd-part}
+&= \frac{2t^7\bigl(1 + 2t^2 + 2t^4 + t^6\bigr)}{(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3}. \label{eq:h2-odd-part}
 \end{align}
-In \eqref{eq:h2-odd-part}, the $t^3$ terms cancel ($2t^3 - 2t^3 = 0$), the $t^5$ terms are absent, and the leading term is $2t^7$ multiplied by a polynomial with strictly positive coefficients divided by $(1 - t^2)^3(1 - t^4)^4(1 - t^6)^3$. Consequently, $[t^1]H_2 = [t^3]H_2 = [t^5]H_2 = 0$, $[t^7]H_2 = 2$, $[t^9]H_2 = 2(2 + 3) = 10$, $[t^{11}]H_2 = 2(2 + 3\cdot 2 + 6 + 4) = 36$, and every odd coefficient $[t^{2m+1}]H_2(t)$ for $m \ge 3$ is strictly positive. Root-theoretically, achieving an odd-degree zero-sum product of roots in $\Phi(C_2)$ that survives antisymmetrization against $\Delta_{Sp(4)}$ requires coupling long roots ($\pm 2e_a$) and short roots ($\pm e_0 \pm e_1$) in an asymmetric configuration of minimal degree $7$.
+In \eqref{eq:h2-odd-part}, both the $t^3$ terms ($2t^3 - 2t^3 = 0$) and the $t^{17}$ terms ($2t^{17} - 2t^{17} = 0$) cancel, the $t^5$ terms are absent, and the numerator is $2t^7(1 + t^2)(1 + t^2 + t^4)$ with strictly positive coefficients divided by $(1 - t^2)^3(1 - t^4)^4(1 - t^6)^3 = (1 + 3t^2 + 10t^4 + \dots)^{-1}$. Consequently, $[t^1]H_2 = [t^3]H_2 = [t^5]H_2 = 0$, $[t^7]H_2 = 2$, $[t^9]H_2 = 2\cdot 3 + 4\cdot 1 = 10$, $[t^{11}]H_2 = 2\cdot 10 + 4\cdot 3 + 4\cdot 1 = 36$, and every odd coefficient $[t^{2m+1}]H_2(t)$ for $m \ge 3$ is strictly positive. Root-theoretically, achieving an odd-degree zero-sum product of roots in $\Phi(C_2)$ that survives antisymmetrization against $\Delta_{Sp(4)}$ requires coupling long roots ($\pm 2e_a$) and short roots ($\pm e_0 \pm e_1$) in an asymmetric configuration of minimal degree $7$.
 \end{proof}
 
 \section{Amdeberhan's $q$-Series Conjecture~6.2 and Langlands-Dual Adjoint Integrals}\label{sec:conj62}
@@ -937,17 +947,19 @@ To eliminate any possibility of subtle sign, multiplicity, boundary-case, or con
 
 \subsection{Architecture of the Lean~4 Formalization}
 
-The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files totaling $11{,}140$ lines of code, with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
+The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files (the root import module \texttt{SymmetricRiordanEv.lean} of $10$ lines together with $8$ core modules) totaling $14{,}425$ lines of code, with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
 \begin{enumerate}
-\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, beta-numbers, Murnaghan--Nakayama rim-hook character evaluation (\texttt{chiMN}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$ with classical Weyl kernels \texttt{orthogonalKernel} and \texttt{symplecticKernel}.
-\item \texttt{WestremEv.lean} ($534$ lines): Formal proof of rim-hook first-row vanishing on $\Ev(\lambda)$ and reduction of $\mathcal{C}_2(2n)$ to the single two-row partition $(n,n)$.
-\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and division-free Littlewood identities for even-column and even-row shapes.
-\item \texttt{CharacterDuality.lean} ($1{,}367$ lines): Proof of Frobenius--Murnaghan--Nakayama equivalence and symmetric-function character duality equating \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS} to alternant coefficient extractions on $\prod_{k \in \lambda}(p_k^2 \mp p_{2k})$.
-\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_eq\_orthogonal\_ct} and \texttt{amdeberhanRHS\_eq\_symplectic\_ct}).
+\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, Frobenius constant-term symmetric-group character evaluation (\texttt{chi}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$.
+\item \texttt{WestremEv.lean} ($534$ lines): Formal proof of Westrem's signed and unsigned power-sum factorizations on $\Ev(\lambda)$, first-row vanishing ($\mu_1 > n$), and reduction of $\mathcal{C}_2(2n)$ to the single two-row partition $(n,n)$.
+\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and division-free bialternant and Littlewood identities.
+\item \texttt{CharacterDuality.lean} ($1{,}367$ lines): Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation, and sign-conjugate character duality (\texttt{chi\_conj}).
+\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonalKernel} and \texttt{symplecticKernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_eq\_orthogonal\_ct} and \texttt{amdeberhanRHS\_eq\_symplectic\_ct}).
 \item \texttt{MainTheorems.lean} ($2{,}120$ lines): Injective lattice constant-term invariance, complete proofs of Theorem~\ref{thm:conj-2-3} (Conjecture~2.3, closed constant term, and universal scale invariance), Theorem~\ref{thm:n2} ($N = 2$ via $B_2 \cong C_2$), and Theorem~\ref{thm:threshold-dichotomy} (Top-Row Reduction \texttt{signedEvSum\_prependTop}, threshold $n \le 2N+1$, $+8$ counterexample family $\lambda_N = (2N-1,2,1)$, and complete $N \in \{1,2\}$ classification dichotomy).
-\item \texttt{GeneratingFunctions.lean} ($1{,}761$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), Theorem~\ref{thm:n2-gf}(a) ($10$-root $Sp(4)$ Molien--Weyl series), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
-\item \texttt{AxiomAudit.lean} ($129$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $19$ main theorems depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\item \texttt{GeneratingFunctions.lean} ($4{,}589$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_2\_1\_N2\_rational\_gf}, and $n = 7$ odd-parity phase transition \texttt{question\_2\_1\_N2\_odd\_phase\_transition}), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
+\item \texttt{AxiomAudit.lean} ($141$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $21$ main theorems depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 \end{enumerate}
+
+Regarding the semantic specification of symmetric-group characters, \texttt{chi mu lam} in \texttt{Defs.lean} is defined directly via Frobenius's constant-term character formula (\texttt{chi\_eq\_frobeniusEval}), giving a self-contained algebraic specification independent of external character-table libraries. To ensure full agreement with standard combinatorial character evaluation, \texttt{CharacterDuality.lean} formally proves that \texttt{chi} satisfies the Murnaghan--Nakayama rim-hook recurrence (\texttt{charList\_cons\_eq\_sum\_maya}) as well as transpose sign duality (\texttt{chi\_conj}).
 
 Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and their formal Lean~4 identifiers.
 
@@ -975,6 +987,8 @@ Theorem~\ref{thm:conj-6-1} ($(1-t^2)^3 H_1(t)=1$) & \texttt{conjecture\_6\_1\_po
 Theorem~\ref{thm:conj-6-1} (Conj.~6.1 LHS) & \texttt{conjecture\_6\_1\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-1} (Conj.~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:n2-gf}(a) ($Sp(4)$ Molien--Weyl) & \texttt{question\_2\_1\_N2\_molien\_weyl} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(b) (Rational $H_2(t)$) & \texttt{question\_2\_1\_N2\_rational\_gf} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(b) ($n=7$ odd transition) & \texttt{question\_2\_1\_N2\_odd\_phase\_transition} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=1$) & \texttt{conjecture\_6\_2\_N1} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=2$) & \texttt{conjecture\_6\_2\_N2} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(b) ($d \le 2N+1$) & \texttt{conjecture\_6\_2\_below\_threshold} & \texttt{GeneratingFunctions.lean} \\
@@ -995,23 +1009,53 @@ In addition to the Lean~4 formalization, the standalone zero-dependency Rust pro
 
 \begin{thebibliography}{99}
 
+\bibitem{AmaralGilWeiner2026}
+R.~Amaral, J.~B.~Gil, and M.~D.~Weiner, \emph{Motzkin paths, $321$-avoiding permutations, and standard Young tableaux with rows of equal parity}, preprint (2026), \texttt{arXiv:2609.27096}.
+
 \bibitem{AmdeberhanMO}
 T.~Amdeberhan, \emph{Character table of $S_n$ and Riordan numbers}, MathOverflow Question~442499 (2023), \url{https://mathoverflow.net/questions/442499}.
+
+\bibitem{Benanti2012}
+F.~Benanti, S.~Boumova, V.~Drensky, G.~K.~Genov, and P.~Koev, \emph{Computing with rational symmetric functions and applications to invariant theory and PI-algebras}, Serdica Math.\ J.\ \textbf{38}(1--3) (2012), 137--188.
+
+\bibitem{DrenskyHristova2017}
+V.~Drensky and E.~Hristova, \emph{Invariants of symplectic and orthogonal groups acting on $GL(n,\mathbb{C})$-modules}, Turkish J.\ Math.\ \textbf{46}(5) (2022), 1759--1793; preprint \texttt{arXiv:1707.05893} (2017).
 
 \bibitem{FH1991}
 W.~Fulton and J.~Harris, \emph{Representation Theory: A First Course}, Graduate Texts in Mathematics, vol.~129, Springer-Verlag, New York, 1991.
 
 \bibitem{HSW2026}
-D.~J.~Hemmer, A.~Straub, and K.~J.~Westrem, \emph{New identities in the character table of symmetric groups involving Riordan numbers}, Electron.\ J.\ Combin.\ \textbf{33}(1) (2026), Paper~P1.50, 19~pp.; preprint \texttt{arXiv:2509.02796}.
+D.~J.~Hemmer, A.~Straub, and K.~J.~Westrem, \emph{New identities in the character table of symmetric groups involving Riordan numbers}, Electron.\ J.\ Combin.\ \textbf{33}(1) (2026), Paper~P1.57, 17~pp., \texttt{doi:10.37236/14401}; preprint \texttt{arXiv:2509.02796}.
+
+\bibitem{HSWKnapsack2026}
+D.~J.~Hemmer, A.~Straub, and K.~J.~Westrem, \emph{Equal knapsack identities between symmetric group character degrees}, preprint (2026), \texttt{arXiv:2510.00301}.
+
+\bibitem{Jagenteufel2018}
+J.~Jagenteufel, \emph{A Sundaram type bijection for $SO(3)$: vacillating tableaux and pairs of standard Young tableaux and orthogonal Littlewood--Richardson tableaux}, Electron.\ J.\ Combin.\ \textbf{25}(3) (2018), Paper~P3.50, 29~pp.
+
+\bibitem{Littlewood1940}
+D.~E.~Littlewood, \emph{The Theory of Group Characters and Matrix Representations of Groups}, Oxford University Press, Oxford, 1940.
+
+\bibitem{MaZhang2026}
+H.~Ma and W.~Zhang, \emph{Weighted and rank-two extensions of Patel's proof: Hemmer--Straub--Westrem's $\Ev$ character-average conjecture}, preprint (November~16, 2026), \texttt{doi:10.5281/zenodo.24415599} (with Lean~4 formalization for $N = 1$ in \texttt{TrureTuring/Lean4Human}).
 
 \bibitem{Macdonald1995}
 I.~G.~Macdonald, \emph{Symmetric Functions and Hall Polynomials}, 2nd~ed., Oxford Mathematical Monographs, Clarendon Press, Oxford University Press, New York, 1995.
 
+\bibitem{MeilhanSuzuki2017}
+J.-B.~Meilhan and S.~Suzuki, \emph{Riordan trees and the homotopy $\mathfrak{sl}_2$ weight system}, J.\ Pure Appl.\ Algebra \textbf{221}(3) (2017), 691--706.
+
+\bibitem{Okada2016}
+S.~Okada, \emph{Pieri rules for classical groups and equinumeration between generalized oscillating tableaux and semistandard tableaux}, Electron.\ J.\ Combin.\ \textbf{23}(4) (2016), Paper~P4.43, 27~pp.
+
+\bibitem{Patel2026}
+S.~Patel, \emph{Solution to Hemmer--Straub--Westrem's $\Ev(\lambda)$ character-average conjecture ($N = 1$)}, MathDB Problem~370115, Solution~1 (2026).
+
 \bibitem{StanleyEC2}
 R.~P.~Stanley, \emph{Enumerative Combinatorics, Volume~2}, Cambridge Studies in Advanced Mathematics, vol.~62, Cambridge University Press, Cambridge, 1999.
 
-\bibitem{Westrem2025}
-K.~J.~Westrem, \emph{Identities in the character table of the symmetric group}, Ph.D.\ dissertation / preprint (2025), \texttt{arXiv:2510.00301}.
+\bibitem{Westrem2024}
+K.~J.~Westrem, \emph{A new symmetric function identity with an application to symmetric group character values}, preprint (2024), \texttt{arXiv:2410.04644}.
 
 \end{thebibliography}
 

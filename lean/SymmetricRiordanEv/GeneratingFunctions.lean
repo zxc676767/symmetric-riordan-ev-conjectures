@@ -15,13 +15,16 @@ centralizer-weighted `Ev(λ)` character sums, and proves:
 1. **Theorem 5 (`conjecture_6_1_closed_form`, `conjecture_6_1_rhs_closed_form`,
    `conjecture_6_1_powerSeries`)**:
    Complete proof of Conjecture 6.1 of Hemmer, Straub, and Westrem (*Electron. J. Combin.* 33(1),
-   2026, P1.50): for all `n ≥ 0`,
+   2026, Paper P1.57): for all `n ≥ 0`,
    `∑_{λ ⊢ n} z_λ⁻¹ · amdeberhanLHS 1 λ = ∑_{λ ⊢ n} z_λ⁻¹ · amdeberhanRHS 1 λ`
    equals `C(n/2 + 2, 2)` for even `n` and `0` for odd `n`, with rational generating series
    `(1 - t^2)⁻³`.
-2. **Theorem 6 (`question_2_1_N2_molien_weyl`)**:
+2. **Theorem 6 (`question_2_1_N2_molien_weyl`, `question_2_1_N2_rational_gf`,
+   `question_2_1_N2_odd_phase_transition`)**:
    Exact 10-root `Sp(4)` Molien–Weyl inverse-square product constant-term representation for the
-   `N = 2` centralizer-weighted character sum of Question 2.1 for all `n ≥ 0`.
+   `N = 2` centralizer-weighted character sum of Question 2.1 for all `n ≥ 0`, its 14th-degree
+   Gorenstein palindromic rational closed form `H_2(t)`, and the odd-parity phase transition from
+   `0, 0, 0` at `n = 1, 3, 5` to `2, 10, 36, …` (`> 0` for all odd `n ≥ 7`).
 3. **Theorem 7 (`conjecture_6_2_N1`, `conjecture_6_2_N2`, `conjecture_6_2_below_threshold`)**:
    Complete proof of Amdeberhan's `q`-series Conjecture 6.2 to all orders in `ℚ⟦q⟧` for `N = 1`
    and `N = 2`, and up to order `q^{2N+1}` (`d ≤ 2N + 1`) for every `N ≥ 0`.
@@ -1611,6 +1614,2816 @@ theorem question_2_1_N2_molien_weyl (n : ℕ) :
           (List.map (fun k => intToQPoly (symplecticFactor 2 k)) lam.parts).prod) := by
     ring
   rw [hmul_comm, ctQ_algebraMap_mul]
+
+/-! ### Theorem 6B & 6C: Gorenstein Rational Generating Function `H_2(t)` and Odd-Parity Phase Transition -/
+
+/-- Generating series `H_2(t) = ∑_{n ≥ 0} (∑_{λ ⊢ n} z_λ⁻¹ · amdeberhanLHS 2 λ) t^n` for Question 2.1
+at rank `N = 2`. -/
+def H2Series : PowerSeries ℚ :=
+  PowerSeries.mk fun n =>
+    ∑ lam : Partition n, (amdeberhanLHS 2 lam : ℚ) / (zLambda lam : ℚ)
+
+/-- Two-component integer lattice vector `(r, s) : Fin 2 → ℤ`. -/
+private def mkVec2 (r s : ℤ) : Fin 2 → ℤ :=
+  fun i => if i = 0 then r else s
+
+private lemma mkVec2_zero : mkVec2 0 0 = 0 := by
+  ext i; dsimp [mkVec2]; split_ifs <;> rfl
+
+private lemma mkVec2_neg (r s : ℤ) : -mkVec2 r s = mkVec2 (-r) (-s) := by
+  ext i; dsimp [mkVec2]; split_ifs <;> rfl
+
+private lemma mkVec2_add (r1 s1 r2 s2 : ℤ) :
+    mkVec2 r1 s1 + mkVec2 r2 s2 = mkVec2 (r1 + r2) (s1 + s2) := by
+  ext i; dsimp [mkVec2]; split_ifs <;> rfl
+
+private lemma zsmul_mkVec2 (d r s : ℤ) :
+    d • mkVec2 r s = mkVec2 (d * r) (d * s) := by
+  ext i; dsimp [mkVec2]; split_ifs <;> simp
+
+private lemma mkVec2_inj {r1 s1 r2 s2 : ℤ} (h : mkVec2 r1 s1 = mkVec2 r2 s2) :
+    r1 = r2 ∧ s1 = s2 := by
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  have h10 : (1 : Fin 2) ≠ 0 := by decide
+  simp [mkVec2, h10] at h0 h1
+  exact ⟨h0, h1⟩
+
+/-- Product of `(1 - X v^α)⁻²` over the 8 nonzero roots `α ∈ Φ(C₂)` of `Sp(4)`. -/
+private def sp4EightRootSeries : PowerSeries (LPolyQ 2) :=
+  ((invSqSeries (mkVec2 2 0) * invSqSeries (mkVec2 (-2) 0)) *
+   (invSqSeries (mkVec2 0 2) * invSqSeries (mkVec2 0 (-2)))) *
+  ((invSqSeries (mkVec2 1 1) * invSqSeries (mkVec2 (-1) (-1))) *
+   (invSqSeries (mkVec2 1 (-1)) * invSqSeries (mkVec2 (-1) 1)))
+
+/-- Constant-term series `J_2(t) = ct_{v₀,v₁}[Δ_{C₂}(v) · sp4EightRootSeries]`, satisfying
+`8 (1 - t)^4 H_2(t) = J_2(t)`. -/
+private def J2Series : PowerSeries ℚ :=
+  PowerSeries.mk fun m =>
+    ctQ (intToQPoly (symplecticKernel 2) * PowerSeries.coeff m sp4EightRootSeries)
+
+private lemma molienProductSeries_sp4_split :
+    molienProductSeries sp4RootList =
+      (invSqSeries (0 : Fin 2 → ℤ) * invSqSeries (0 : Fin 2 → ℤ)) * sp4EightRootSeries := by
+  have h00 : (fun _ : Fin 2 => (0 : ℤ)) = (0 : Fin 2 → ℤ) := rfl
+  have h11 : (fun _ : Fin 2 => (1 : ℤ)) = (fun i : Fin 2 => if i = 0 then 1 else 1) := by
+    ext i; split_ifs <;> rfl
+  have hm11 : (fun _ : Fin 2 => (-1 : ℤ)) = (fun i : Fin 2 => if i = 0 then -1 else -1) := by
+    ext i; split_ifs <;> rfl
+  unfold molienProductSeries sp4RootList sp4EightRootSeries mkVec2
+  simp only [List.map, List.prod_cons, List.prod_nil]
+  rw [h00, h11, hm11]
+  ring
+
+private lemma eight_mul_one_sub_X_pow_four_mul_H2Series :
+    (8 : PowerSeries ℚ) * (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * H2Series = J2Series := by
+  let linSer : PowerSeries ℚ := PowerSeries.mk fun b => ((b + 1 : ℕ) : ℚ)
+  let zeroSq : PowerSeries ℚ := linSer * linSer
+  have hlin_inv : (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 2 * linSer = 1 := by
+    ext n
+    have hexp :
+        (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 2 * linSer =
+          linSer - (2 : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ 1 * linSer) +
+            (PowerSeries.X : PowerSeries ℚ) ^ 2 * linSer := by
+      rw [Algebra.smul_def, map_ofNat]
+      ring
+    rw [hexp, map_add, map_sub, PowerSeries.coeff_smul,
+      coeff_shift_mul 1 n linSer, coeff_shift_mul 2 n linSer, PowerSeries.coeff_one]
+    simp only [linSer, PowerSeries.coeff_mk, smul_eq_mul]
+    match n with
+    | 0 => norm_num
+    | 1 => norm_num
+    | m + 2 =>
+      have h1 : 1 ≤ m + 2 := by omega
+      have h2 : 2 ≤ m + 2 := by omega
+      have hne0 : m + 2 ≠ 0 := by omega
+      simp only [h1, h2, hne0, ↓reduceIte,
+        show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega]
+      push_cast; ring
+  have hzeroSq_inv : (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * zeroSq = 1 := by
+    dsimp [zeroSq]
+    calc
+      (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * (linSer * linSer)
+        = ((1 - (PowerSeries.X : PowerSeries ℚ)) ^ 2 * linSer) *
+            ((1 - (PowerSeries.X : PowerSeries ℚ)) ^ 2 * linSer) := by ring
+      _ = 1 * 1 := by rw [hlin_inv]
+      _ = 1 := mul_one 1
+  have h8 : (8 : PowerSeries ℚ) * H2Series = zeroSq * J2Series := by
+    ext n
+    have h8c : PowerSeries.coeff n ((8 : PowerSeries ℚ) * H2Series) =
+        (8 : ℚ) * PowerSeries.coeff n H2Series := by
+      have h8s : (8 : PowerSeries ℚ) * H2Series = (8 : ℚ) • H2Series := by
+        rw [Algebra.smul_def, map_ofNat]
+      rw [h8s, PowerSeries.coeff_smul, smul_eq_mul]
+    rw [h8c]
+    have hmw : (8 : ℚ) * PowerSeries.coeff n H2Series =
+        ctQ (intToQPoly (symplecticKernel 2) *
+          PowerSeries.coeff n (molienProductSeries sp4RootList)) := by
+      simpa [H2Series] using question_2_1_N2_molien_weyl n
+    rw [hmw, molienProductSeries_sp4_split, PowerSeries.coeff_mul, Finset.mul_sum, ctQ_sum,
+      PowerSeries.coeff_mul]
+    apply Finset.sum_congr rfl
+    intro p _
+    have h0_scalar :
+        ∀ b : ℕ,
+          PowerSeries.coeff b (invSqSeries (0 : Fin 2 → ℤ)) =
+            algebraMap ℚ (LPolyQ 2) (PowerSeries.coeff b linSer) := by
+      intro b
+      simp only [invSqSeries, linSer, PowerSeries.coeff_mk, smul_zero]
+      rfl
+    have h00_scalar :
+        PowerSeries.coeff p.1 (invSqSeries (0 : Fin 2 → ℤ) * invSqSeries (0 : Fin 2 → ℤ)) =
+          algebraMap ℚ (LPolyQ 2) (PowerSeries.coeff p.1 zeroSq) := by
+      change PowerSeries.coeff p.1 (invSqSeries (0 : Fin 2 → ℤ) * invSqSeries (0 : Fin 2 → ℤ)) =
+        (algebraMap ℚ (LPolyQ 2)) (PowerSeries.coeff p.1 (linSer * linSer))
+      rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul, map_sum]
+      apply Finset.sum_congr rfl
+      intro q _
+      rw [h0_scalar q.1, h0_scalar q.2, map_mul]
+    rw [h00_scalar]
+    have hpull :
+        intToQPoly (symplecticKernel 2) *
+          (algebraMap ℚ (LPolyQ 2) (PowerSeries.coeff p.1 zeroSq) *
+            PowerSeries.coeff p.2 sp4EightRootSeries) =
+        algebraMap ℚ (LPolyQ 2) (PowerSeries.coeff p.1 zeroSq) *
+          (intToQPoly (symplecticKernel 2) * PowerSeries.coeff p.2 sp4EightRootSeries) := by
+      ring
+    rw [hpull, ctQ_algebraMap_mul]
+    simp only [J2Series, PowerSeries.coeff_mk]
+  calc
+    (8 : PowerSeries ℚ) * (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * H2Series
+      = (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * ((8 : PowerSeries ℚ) * H2Series) := by ring
+    _ = (1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * (zeroSq * J2Series) := by rw [h8]
+    _ = ((1 - (PowerSeries.X : PowerSeries ℚ)) ^ 4 * zeroSq) * J2Series := by ring
+    _ = 1 * J2Series := by rw [hzeroSq_inv]
+    _ = J2Series := one_mul _
+
+/-- `D₄`-symmetrized orbit sum in `LPolyQ 2` for `(r, s) ∈ ℤ²`. -/
+private def d4OrbitQ (r s : ℤ) : LPolyQ 2 :=
+  lmonomQ (mkVec2 r s) 1 + lmonomQ (mkVec2 r (-s)) 1 +
+  lmonomQ (mkVec2 (-r) s) 1 + lmonomQ (mkVec2 (-r) (-s)) 1 +
+  lmonomQ (mkVec2 s r) 1 + lmonomQ (mkVec2 s (-r)) 1 +
+  lmonomQ (mkVec2 (-s) r) 1 + lmonomQ (mkVec2 (-s) (-r)) 1
+
+private lemma intToQPoly_symplecticKernel_two_eq_d4Orbits :
+    intToQPoly (symplecticKernel 2) =
+      d4OrbitQ 0 0 - d4OrbitQ 2 0 - d4OrbitQ 4 0 + d4OrbitQ 4 2 -
+        d4OrbitQ 1 1 + 2 * d4OrbitQ 3 1 - d4OrbitQ 3 3 := by
+  have hcross_set :
+      ((Finset.univ : Finset (Fin 2 × Fin 2)).filter (fun p => p.1 < p.2)) = {(0, 1)} := by
+    decide
+  unfold symplecticKernel weylCrossKernel
+  rw [Fin.prod_univ_two, hcross_set, Finset.prod_singleton]
+  set c0 : ℤ → LPolyQ 2 := fun k => lmonomQ (mkVec2 k 0) 1 + lmonomQ (mkVec2 (-k) 0) 1
+  set c1 : ℤ → LPolyQ 2 := fun k => lmonomQ (mkVec2 0 k) 1 + lmonomQ (mkVec2 0 (-k)) 1
+  have hlvar0 : ∀ k : ℤ, intToQPoly (lvar (0 : Fin 2) k) = lmonomQ (mkVec2 k 0) 1 := by
+    intro k
+    rw [intToQPoly_lvar]
+    congr 1
+    ext ⟨i, hi⟩
+    match i with
+    | 0 => rfl
+    | 1 => rfl
+  have hlvar1 : ∀ k : ℤ, intToQPoly (lvar (1 : Fin 2) k) = lmonomQ (mkVec2 0 k) 1 := by
+    intro k
+    rw [intToQPoly_lvar]
+    congr 1
+    ext ⟨i, hi⟩
+    match i with
+    | 0 => rfl
+    | 1 => rfl
+  have htc0 : ∀ k : ℤ, intToQPoly (torusCos (0 : Fin 2) k) = c0 k := by
+    intro k; unfold torusCos; simp [hlvar0, c0]
+  have htc1 : ∀ k : ℤ, intToQPoly (torusCos (1 : Fin 2) k) = c1 k := by
+    intro k; unfold torusCos; simp [hlvar1, c1]
+  simp only [map_mul, map_sub, map_pow, map_ofNat, htc0, htc1]
+  have hmon_mul : ∀ r1 s1 r2 s2 : ℤ,
+      lmonomQ (mkVec2 r1 s1) 1 * lmonomQ (mkVec2 r2 s2) 1 =
+        lmonomQ (mkVec2 (r1 + r2) (s1 + s2)) 1 := by
+    intro r1 s1 r2 s2
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single, mkVec2_add, one_mul]
+  have h1_eq : (1 : LPolyQ 2) = lmonomQ (mkVec2 0 0) 1 := by
+    rw [mkVec2_zero]; rfl
+  have hc0_sq1 : c0 1 ^ 2 = c0 2 + 2 := by
+    dsimp [c0]
+    calc
+      (lmonomQ (mkVec2 1 0) 1 + lmonomQ (mkVec2 (-1) 0) 1) ^ 2
+        = lmonomQ (mkVec2 1 0) 1 * lmonomQ (mkVec2 1 0) 1 +
+          lmonomQ (mkVec2 (-1) 0) 1 * lmonomQ (mkVec2 (-1) 0) 1 +
+          2 * (lmonomQ (mkVec2 1 0) 1 * lmonomQ (mkVec2 (-1) 0) 1) := by ring
+      _ = lmonomQ (mkVec2 2 0) 1 + lmonomQ (mkVec2 (-2) 0) 1 + 2 * (1 : LPolyQ 2) := by
+          rw [hmon_mul, hmon_mul, hmon_mul]; norm_num; rw [← h1_eq]; ring
+      _ = (lmonomQ (mkVec2 2 0) 1 + lmonomQ (mkVec2 (-2) 0) 1) + 2 := by ring
+  have hc1_sq1 : c1 1 ^ 2 = c1 2 + 2 := by
+    dsimp [c1]
+    calc
+      (lmonomQ (mkVec2 0 1) 1 + lmonomQ (mkVec2 0 (-1)) 1) ^ 2
+        = lmonomQ (mkVec2 0 1) 1 * lmonomQ (mkVec2 0 1) 1 +
+          lmonomQ (mkVec2 0 (-1)) 1 * lmonomQ (mkVec2 0 (-1)) 1 +
+          2 * (lmonomQ (mkVec2 0 1) 1 * lmonomQ (mkVec2 0 (-1)) 1) := by ring
+      _ = lmonomQ (mkVec2 0 2) 1 + lmonomQ (mkVec2 0 (-2)) 1 + 2 * (1 : LPolyQ 2) := by
+          rw [hmon_mul, hmon_mul, hmon_mul]; norm_num; rw [← h1_eq]; ring
+      _ = (lmonomQ (mkVec2 0 2) 1 + lmonomQ (mkVec2 0 (-2)) 1) + 2 := by ring
+  have hc0_sq2 : c0 2 * c0 2 = c0 4 + 2 := by
+    dsimp [c0]
+    calc
+      (lmonomQ (mkVec2 2 0) 1 + lmonomQ (mkVec2 (-2) 0) 1) *
+          (lmonomQ (mkVec2 2 0) 1 + lmonomQ (mkVec2 (-2) 0) 1)
+        = lmonomQ (mkVec2 2 0) 1 * lmonomQ (mkVec2 2 0) 1 +
+          lmonomQ (mkVec2 (-2) 0) 1 * lmonomQ (mkVec2 (-2) 0) 1 +
+          2 * (lmonomQ (mkVec2 2 0) 1 * lmonomQ (mkVec2 (-2) 0) 1) := by ring
+      _ = lmonomQ (mkVec2 4 0) 1 + lmonomQ (mkVec2 (-4) 0) 1 + 2 * (1 : LPolyQ 2) := by
+          rw [hmon_mul, hmon_mul, hmon_mul]; norm_num; rw [← h1_eq]; ring
+      _ = (lmonomQ (mkVec2 4 0) 1 + lmonomQ (mkVec2 (-4) 0) 1) + 2 := by ring
+  have hc1_sq2 : c1 2 * c1 2 = c1 4 + 2 := by
+    dsimp [c1]
+    calc
+      (lmonomQ (mkVec2 0 2) 1 + lmonomQ (mkVec2 0 (-2)) 1) *
+          (lmonomQ (mkVec2 0 2) 1 + lmonomQ (mkVec2 0 (-2)) 1)
+        = lmonomQ (mkVec2 0 2) 1 * lmonomQ (mkVec2 0 2) 1 +
+          lmonomQ (mkVec2 0 (-2)) 1 * lmonomQ (mkVec2 0 (-2)) 1 +
+          2 * (lmonomQ (mkVec2 0 2) 1 * lmonomQ (mkVec2 0 (-2)) 1) := by ring
+      _ = lmonomQ (mkVec2 0 4) 1 + lmonomQ (mkVec2 0 (-4)) 1 + 2 * (1 : LPolyQ 2) := by
+          rw [hmon_mul, hmon_mul, hmon_mul]; norm_num; rw [← h1_eq]; ring
+      _ = (lmonomQ (mkVec2 0 4) 1 + lmonomQ (mkVec2 0 (-4)) 1) + 2 := by ring
+  have hc0_21 : c0 2 * c0 1 = c0 3 + c0 1 := by
+    dsimp [c0]
+    calc
+      (lmonomQ (mkVec2 2 0) 1 + lmonomQ (mkVec2 (-2) 0) 1) *
+          (lmonomQ (mkVec2 1 0) 1 + lmonomQ (mkVec2 (-1) 0) 1)
+        = lmonomQ (mkVec2 2 0) 1 * lmonomQ (mkVec2 1 0) 1 +
+          lmonomQ (mkVec2 (-2) 0) 1 * lmonomQ (mkVec2 (-1) 0) 1 +
+          lmonomQ (mkVec2 2 0) 1 * lmonomQ (mkVec2 (-1) 0) 1 +
+          lmonomQ (mkVec2 (-2) 0) 1 * lmonomQ (mkVec2 1 0) 1 := by ring
+      _ = (lmonomQ (mkVec2 3 0) 1 + lmonomQ (mkVec2 (-3) 0) 1) +
+          (lmonomQ (mkVec2 1 0) 1 + lmonomQ (mkVec2 (-1) 0) 1) := by
+          repeat rw [hmon_mul]
+          norm_num
+          abel
+  have hc1_21 : c1 2 * c1 1 = c1 3 + c1 1 := by
+    dsimp [c1]
+    calc
+      (lmonomQ (mkVec2 0 2) 1 + lmonomQ (mkVec2 0 (-2)) 1) *
+          (lmonomQ (mkVec2 0 1) 1 + lmonomQ (mkVec2 0 (-1)) 1)
+        = lmonomQ (mkVec2 0 2) 1 * lmonomQ (mkVec2 0 1) 1 +
+          lmonomQ (mkVec2 0 (-2)) 1 * lmonomQ (mkVec2 0 (-1)) 1 +
+          lmonomQ (mkVec2 0 2) 1 * lmonomQ (mkVec2 0 (-1)) 1 +
+          lmonomQ (mkVec2 0 (-2)) 1 * lmonomQ (mkVec2 0 1) 1 := by ring
+      _ = (lmonomQ (mkVec2 0 3) 1 + lmonomQ (mkVec2 0 (-3)) 1) +
+          (lmonomQ (mkVec2 0 1) 1 + lmonomQ (mkVec2 0 (-1)) 1) := by
+          repeat rw [hmon_mul]
+          norm_num
+          abel
+  have hker_expand :
+      (2 - c0 2) * (2 - c1 2) * (c0 1 - c1 1) ^ 2 =
+        8 - 2 * (c0 2 + c1 2) - 2 * (c0 4 + c1 4) + (c0 4 * c1 2 + c0 2 * c1 4) -
+          2 * (c0 1 * c1 1) + 2 * (c0 3 * c1 1 + c0 1 * c1 3) - 2 * (c0 3 * c1 3) := by
+    have hdiff : (c0 1 - c1 1) ^ 2 = c0 2 + c1 2 + 4 - 2 * (c0 1 * c1 1) := by
+      calc
+        (c0 1 - c1 1) ^ 2 = c0 1 ^ 2 + c1 1 ^ 2 - 2 * (c0 1 * c1 1) := by ring
+        _ = c0 2 + c1 2 + 4 - 2 * (c0 1 * c1 1) := by rw [hc0_sq1, hc1_sq1]; ring
+    rw [hdiff]
+    calc
+      (2 - c0 2) * (2 - c1 2) * (c0 2 + c1 2 + 4 - 2 * (c0 1 * c1 1))
+        = 16 - 4 * (c0 2 + c1 2) - 2 * (c0 2 * c0 2 + c1 2 * c1 2) +
+          (c0 2 * c0 2) * c1 2 + c0 2 * (c1 2 * c1 2) - 8 * (c0 1 * c1 1) +
+          4 * ((c0 2 * c0 1) * c1 1 + c0 1 * (c1 2 * c1 1)) -
+          2 * ((c0 2 * c0 1) * (c1 2 * c1 1)) := by ring
+      _ = 8 - 2 * (c0 2 + c1 2) - 2 * (c0 4 + c1 4) + (c0 4 * c1 2 + c0 2 * c1 4) -
+          2 * (c0 1 * c1 1) + 2 * (c0 3 * c1 1 + c0 1 * c1 3) - 2 * (c0 3 * c1 3) := by
+          rw [hc0_sq2, hc1_sq2, hc0_21, hc1_21]; ring
+  rw [hker_expand]
+  have hprod_c : ∀ r s : ℤ,
+      c0 r * c1 s =
+        lmonomQ (mkVec2 r s) 1 + lmonomQ (mkVec2 r (-s)) 1 +
+          lmonomQ (mkVec2 (-r) s) 1 + lmonomQ (mkVec2 (-r) (-s)) 1 := by
+    intro r s
+    dsimp [c0, c1]
+    calc
+      (lmonomQ (mkVec2 r 0) 1 + lmonomQ (mkVec2 (-r) 0) 1) *
+          (lmonomQ (mkVec2 0 s) 1 + lmonomQ (mkVec2 0 (-s)) 1)
+        = lmonomQ (mkVec2 r 0) 1 * lmonomQ (mkVec2 0 s) 1 +
+          lmonomQ (mkVec2 r 0) 1 * lmonomQ (mkVec2 0 (-s)) 1 +
+          lmonomQ (mkVec2 (-r) 0) 1 * lmonomQ (mkVec2 0 s) 1 +
+          lmonomQ (mkVec2 (-r) 0) 1 * lmonomQ (mkVec2 0 (-s)) 1 := by ring
+      _ = lmonomQ (mkVec2 r s) 1 + lmonomQ (mkVec2 r (-s)) 1 +
+          lmonomQ (mkVec2 (-r) s) 1 + lmonomQ (mkVec2 (-r) (-s)) 1 := by
+          repeat rw [hmon_mul]
+          simp
+  rw [hprod_c 4 2, hprod_c 2 4, hprod_c 1 1, hprod_c 3 1, hprod_c 1 3, hprod_c 3 3]
+  dsimp [d4OrbitQ, c0, c1]
+  have h8_eq : (8 : LPolyQ 2) = 8 * lmonomQ (mkVec2 0 0) 1 := by
+    rw [← h1_eq, mul_one]
+  rw [h8_eq]
+  ring
+
+private lemma eq_sum_single_lpolyQ_two (P : LPolyQ 2) :
+    P = ∑ e ∈ P.coeff.support, AddMonoidAlgebra.single e (P.coeff e) := by
+  ext d
+  have hsum_c :
+      ∀ (s : Finset (Fin 2 → ℤ)) (g : (Fin 2 → ℤ) → LPolyQ 2),
+        (∑ x ∈ s, g x).coeff d = ∑ x ∈ s, (g x).coeff d := by
+    intro s g
+    classical
+    induction s using Finset.induction_on with
+    | empty => rfl
+    | insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha]
+      exact congrArg ((g a).coeff d + ·) ih
+  rw [hsum_c]
+  have hsingle : ∀ e : Fin 2 → ℤ,
+      (AddMonoidAlgebra.single e (P.coeff e)).coeff d =
+        if e = d then P.coeff e else 0 := by
+    intro e
+    change (Finsupp.single e (P.coeff e)) d = _
+    by_cases h : e = d
+    · subst h; simp
+    · have h' : d ≠ e := Ne.symm h
+      simp [h, h']
+  simp_rw [hsingle]
+  by_cases hd : d ∈ P.coeff.support
+  · rw [Finset.sum_eq_single d]
+    · simp
+    · intro e _ hed; simp [hed]
+    · intro hnot; exact False.elim (hnot hd)
+  · rw [Finsupp.notMem_support_iff.mp hd, eq_comm, Finset.sum_eq_zero]
+    intro e he
+    have hed : e ≠ d := fun h => hd (h ▸ he)
+    simp [hed]
+
+private lemma ctQ_lmonomQ_mul_two (v : Fin 2 → ℤ) (P : LPolyQ 2) :
+    ctQ (lmonomQ v 1 * P) = P.coeff (-v) := by
+  conv_lhs => rw [eq_sum_single_lpolyQ_two P]
+  unfold lmonomQ
+  rw [Finset.mul_sum, ctQ_sum]
+  have hterm : ∀ e : Fin 2 → ℤ,
+      ctQ (AddMonoidAlgebra.single v (1 : ℚ) * AddMonoidAlgebra.single e (P.coeff e)) =
+        if e = -v then P.coeff e else 0 := by
+    intro e
+    rw [AddMonoidAlgebra.single_mul_single, one_mul]
+    unfold ctQ
+    change (Finsupp.single (v + e) (P.coeff e)) 0 = _
+    by_cases he : e = -v
+    · subst he; simp
+    · have hne0 : (0 : Fin 2 → ℤ) ≠ v + e := by
+        intro h
+        apply he
+        ext i
+        have hi := congrFun h i
+        simp only [Pi.zero_apply, Pi.add_apply] at hi
+        simp only [Pi.neg_apply]
+        omega
+      simp [he, hne0]
+  simp_rw [hterm]
+  by_cases hsupp : -v ∈ P.coeff.support
+  · rw [Finset.sum_eq_single (-v)]
+    · simp
+    · intro b _ hbne; simp [hbne]
+    · intro hnot; exact False.elim (hnot hsupp)
+  · rw [Finsupp.notMem_support_iff.mp hsupp, Finset.sum_eq_zero]
+    intro b hb
+    have hbne : b ≠ -v := fun h => hsupp (h ▸ hb)
+    simp [hbne]
+
+/-- Univariate root-pair series `F_m(X) = ∑_{q ≥ 0} (q + 1)(q + m + 1) X^{2q + m}` giving the
+`z^{±m}`-coefficient of `(1 - X z)⁻² (1 - X z⁻¹)⁻²`. -/
+private def rootPairSeries (m : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n =>
+    if m ≤ n ∧ (n - m) % 2 = 0 then
+      ((((n - m) / 2 + 1) * ((n - m) / 2 + m + 1) : ℕ) : ℚ)
+    else 0
+
+/-- Cleared two-term polynomial `G_m(X) = (1 - X²)³ F_m(X) = (m + 1) X^m - (m - 1) X^{m + 2}`. -/
+private def rootPairPoly (m : ℕ) : PowerSeries ℚ :=
+  ((m + 1 : ℕ) : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ m -
+    ((m : PowerSeries ℚ) - 1) * (PowerSeries.X : PowerSeries ℚ) ^ (m + 2)
+
+private lemma coeff_rootPairSeries_eq_zero_of_lt {m n : ℕ} (h : n < m) :
+    PowerSeries.coeff n (rootPairSeries m) = 0 := by
+  simp only [rootPairSeries, PowerSeries.coeff_mk]
+  have hnot : ¬ (m ≤ n ∧ (n - m) % 2 = 0) := by omega
+  simp [hnot]
+
+private lemma coeff_rootPairPoly_eq_zero_of_lt {m n : ℕ} (h : n < m) :
+    PowerSeries.coeff n (rootPairPoly m) = 0 := by
+  unfold rootPairPoly
+  have hs1 : ((m + 1 : ℕ) : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ m =
+      ((m + 1 : ℕ) : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ m) := by
+    rw [Algebra.smul_def, map_natCast]
+  have hs2 : ((m : PowerSeries ℚ) - 1) * (PowerSeries.X : PowerSeries ℚ) ^ (m + 2) =
+      ((m : ℚ) - 1) • ((PowerSeries.X : PowerSeries ℚ) ^ (m + 2)) := by
+    rw [Algebra.smul_def, map_sub, map_natCast, map_one]
+  rw [hs1, hs2, map_sub, PowerSeries.coeff_smul, PowerSeries.coeff_smul,
+    PowerSeries.coeff_X_pow, PowerSeries.coeff_X_pow]
+  have hne1 : n ≠ m := by omega
+  have hne2 : n ≠ m + 2 := by omega
+  simp [hne1, hne2]
+
+private lemma one_sub_X_sq_cube_mul_rootPairSeries (m : ℕ) :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 3 * rootPairSeries m = rootPairPoly m := by
+  ext n
+  have hexp :
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 3 * rootPairSeries m =
+        rootPairSeries m -
+          (3 : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ 2 * rootPairSeries m) +
+          (3 : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ 4 * rootPairSeries m) -
+          (PowerSeries.X : PowerSeries ℚ) ^ 6 * rootPairSeries m := by
+    simp only [Algebra.smul_def, map_ofNat]
+    ring
+  have hrhs :
+      PowerSeries.coeff n (rootPairPoly m) =
+        if n = m then ((m + 1 : ℕ) : ℚ)
+        else if n = m + 2 then -((m : ℚ) - 1)
+        else 0 := by
+    unfold rootPairPoly
+    have hs1 : ((m + 1 : ℕ) : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ m =
+        ((m + 1 : ℕ) : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ m) := by
+      rw [Algebra.smul_def, map_natCast]
+    have hs2 : ((m : PowerSeries ℚ) - 1) * (PowerSeries.X : PowerSeries ℚ) ^ (m + 2) =
+        ((m : ℚ) - 1) • ((PowerSeries.X : PowerSeries ℚ) ^ (m + 2)) := by
+      rw [Algebra.smul_def, map_sub, map_natCast, map_one]
+    rw [hs1, hs2, map_sub, PowerSeries.coeff_smul, PowerSeries.coeff_smul,
+      PowerSeries.coeff_X_pow, PowerSeries.coeff_X_pow]
+    simp only [smul_eq_mul]
+    by_cases h1 : n = m
+    · subst h1; simp
+    · by_cases h2 : n = m + 2
+      · subst h2; simp
+      · simp [h1, h2]
+  rw [hexp, hrhs, map_sub, map_add, map_sub,
+    PowerSeries.coeff_smul, PowerSeries.coeff_smul,
+    coeff_shift_mul 2 n (rootPairSeries m),
+    coeff_shift_mul 4 n (rootPairSeries m),
+    coeff_shift_mul 6 n (rootPairSeries m)]
+  simp only [smul_eq_mul]
+  by_cases hlt : n < m
+  · have h0 := coeff_rootPairSeries_eq_zero_of_lt hlt
+    have h2 : (if 2 ≤ n then PowerSeries.coeff (n - 2) (rootPairSeries m) else 0) = 0 := by
+      split_ifs with hle
+      · exact coeff_rootPairSeries_eq_zero_of_lt (by omega)
+      · rfl
+    have h4 : (if 4 ≤ n then PowerSeries.coeff (n - 4) (rootPairSeries m) else 0) = 0 := by
+      split_ifs with hle
+      · exact coeff_rootPairSeries_eq_zero_of_lt (by omega)
+      · rfl
+    have h6 : (if 6 ≤ n then PowerSeries.coeff (n - 6) (rootPairSeries m) else 0) = 0 := by
+      split_ifs with hle
+      · exact coeff_rootPairSeries_eq_zero_of_lt (by omega)
+      · rfl
+    have hne1 : n ≠ m := by omega
+    have hne2 : n ≠ m + 2 := by omega
+    simp [h0, h2, h4, h6, hne1, hne2]
+  · have hle_m : m ≤ n := Nat.le_of_not_lt hlt
+    by_cases hpar : (n - m) % 2 = 0
+    · obtain ⟨q, hq⟩ : ∃ q : ℕ, n = m + 2 * q := ⟨(n - m) / 2, by omega⟩
+      subst hq
+      have hterm : ∀ k : ℕ,
+          (if 2 * k ≤ m + 2 * q then
+            PowerSeries.coeff (m + 2 * q - 2 * k) (rootPairSeries m)
+          else 0) =
+          if k ≤ q then ((((q - k + 1) * (q - k + m + 1) : ℕ) : ℚ)) else 0 := by
+        intro k
+        by_cases hkq : k ≤ q
+        · have hle : 2 * k ≤ m + 2 * q := by omega
+          rw [ite_eq_left_iff.mpr (fun h => False.elim (h hle)),
+            ite_eq_left_iff.mpr (fun h => False.elim (h hkq))]
+          simp only [rootPairSeries, PowerSeries.coeff_mk]
+          have hcond : m ≤ m + 2 * q - 2 * k ∧ (m + 2 * q - 2 * k - m) % 2 = 0 := by omega
+          rw [ite_eq_left_iff.mpr (fun h => False.elim (h hcond))]
+          have hdiv : (m + 2 * q - 2 * k - m) / 2 = q - k := by omega
+          rw [hdiv]
+        · rw [ite_eq_right_iff.mpr (fun h => False.elim (hkq h))]
+          by_cases hle : 2 * k ≤ m + 2 * q
+          · rw [ite_eq_left_iff.mpr (fun h => False.elim (h hle))]
+            exact coeff_rootPairSeries_eq_zero_of_lt (by omega)
+          · rw [ite_eq_right_iff.mpr (fun h => False.elim (hle h))]
+      have ht0 : PowerSeries.coeff (m + 2 * q) (rootPairSeries m) =
+          ((((q + 1) * (q + m + 1) : ℕ) : ℚ)) := by
+        have := hterm 0
+        simpa using this
+      rw [ht0, show (2 : ℕ) = 2 * 1 by rfl, hterm 1,
+        show (4 : ℕ) = 2 * 2 by rfl, hterm 2,
+        show (6 : ℕ) = 2 * 3 by rfl, hterm 3]
+      match q with
+      | 0 =>
+        simp
+      | 1 =>
+        have hne1 : m + 2 * 1 ≠ m := by omega
+        have heq2 : m + 2 * 1 = m + 2 := by omega
+        simp only [hne1, heq2, ↓reduceIte, show (1 : ℕ) ≤ 1 by omega,
+          show ¬ (2 ≤ 1) by omega, show ¬ (3 ≤ 1) by omega, Nat.sub_self, zero_add]
+        push_cast; ring
+      | 2 =>
+        have hne1 : m + 2 * 2 ≠ m := by omega
+        have hne2 : m + 2 * 2 ≠ m + 2 := by omega
+        simp only [hne1, hne2, ↓reduceIte, show (1 : ℕ) ≤ 2 by omega,
+          show (2 : ℕ) ≤ 2 by omega, show ¬ (3 ≤ 2) by omega]
+        norm_num; ring
+      | r + 3 =>
+        have hne1 : m + 2 * (r + 3) ≠ m := by omega
+        have hne2 : m + 2 * (r + 3) ≠ m + 2 := by omega
+        have h1 : 1 ≤ r + 3 := by omega
+        have h2 : 2 ≤ r + 3 := by omega
+        have h3 : 3 ≤ r + 3 := by omega
+        simp only [hne1, hne2, h1, h2, h3, ↓reduceIte,
+          show r + 3 - 1 = r + 2 by omega,
+          show r + 3 - 2 = r + 1 by omega,
+          show r + 3 - 3 = r by omega]
+        push_cast; ring
+    · have ht_odd : ∀ s : ℕ, s % 2 = 0 →
+          (if s ≤ n then PowerSeries.coeff (n - s) (rootPairSeries m) else 0) = 0 := by
+        intro s hs
+        by_cases hle : s ≤ n
+        · rw [ite_eq_left_iff.mpr (fun h => False.elim (h hle))]
+          simp only [rootPairSeries, PowerSeries.coeff_mk]
+          have hnot : ¬ (m ≤ n - s ∧ (n - s - m) % 2 = 0) := by omega
+          simp [hnot]
+        · rw [ite_eq_right_iff.mpr (fun h => False.elim (hle h))]
+      have h0 : PowerSeries.coeff n (rootPairSeries m) = 0 := by
+        simpa using ht_odd 0 (by omega)
+      have hne1 : n ≠ m := by omega
+      have hne2 : n ≠ m + 2 := by omega
+      rw [h0, ht_odd 2 (by omega), ht_odd 4 (by omega), ht_odd 6 (by omega)]
+      simp [hne1, hne2]
+
+private lemma coeff_invSqPair_general (r : Fin 2 → ℤ) (n M : ℕ) (hnM : n ≤ M) :
+    PowerSeries.coeff n (invSqSeries r * invSqSeries (-r)) =
+      ∑ d ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+        lmonomQ (d • r) (PowerSeries.coeff n (rootPairSeries d.natAbs)) := by
+  rw [PowerSeries.coeff_mul]
+  have hterm : ∀ p : ℕ × ℕ,
+      PowerSeries.coeff p.1 (invSqSeries r) * PowerSeries.coeff p.2 (invSqSeries (-r)) =
+        lmonomQ (((p.1 : ℤ) - (p.2 : ℤ)) • r)
+          ((((p.1 + 1) * (p.2 + 1) : ℕ) : ℚ)) := by
+    intro p
+    simp only [invSqSeries, PowerSeries.coeff_mk]
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single]
+    congr 1
+    · ext i; simp; ring
+    · push_cast; ring
+  simp_rw [hterm]
+  let S_par := (Finset.Icc (-(M : ℤ)) (M : ℤ)).filter
+    (fun d => d.natAbs ≤ n ∧ (n - d.natAbs) % 2 = 0)
+  rw [← Finset.sum_subset (Finset.filter_subset _ _ : S_par ⊆ Finset.Icc (-(M : ℤ)) (M : ℤ))]
+  · refine Finset.sum_bij (fun p _ => (p.1 : ℤ) - (p.2 : ℤ)) ?_ ?_ ?_ ?_
+    · intro p hp
+      rw [Finset.mem_antidiagonal] at hp
+      simp only [Finset.mem_filter, Finset.mem_Icc]
+      omega
+    · intro p1 hp1 p2 hp2 heq
+      rw [Finset.mem_antidiagonal] at hp1 hp2
+      ext <;> omega
+    · intro d hd
+      simp only [Finset.mem_filter, Finset.mem_Icc] at hd
+      let q := (n - d.natAbs) / 2
+      by_cases hd0 : 0 ≤ d
+      · refine ⟨(q + d.natAbs, q), ?_, ?_⟩
+        · rw [Finset.mem_antidiagonal]; dsimp [q]; omega
+        · dsimp [q]; omega
+      · refine ⟨(q, q + d.natAbs), ?_, ?_⟩
+        · rw [Finset.mem_antidiagonal]; dsimp [q]; omega
+        · dsimp [q]; omega
+    · intro p hp
+      rw [Finset.mem_antidiagonal] at hp
+      set d : ℤ := (p.1 : ℤ) - (p.2 : ℤ)
+      simp only [rootPairSeries, PowerSeries.coeff_mk]
+      have hcond : d.natAbs ≤ n ∧ (n - d.natAbs) % 2 = 0 := by dsimp [d]; omega
+      rw [ite_eq_left_iff.mpr (fun h => False.elim (h hcond))]
+      congr 1
+      have hnat : (p.1 + 1) * (p.2 + 1) =
+          ((n - d.natAbs) / 2 + 1) * ((n - d.natAbs) / 2 + d.natAbs + 1) := by
+        by_cases hle : p.2 ≤ p.1
+        · have h1 : (n - d.natAbs) / 2 = p.2 := by dsimp [d]; omega
+          have h2 : p.2 + d.natAbs = p.1 := by dsimp [d]; omega
+          rw [h1, h2, Nat.mul_comm]
+        · have h1 : (n - d.natAbs) / 2 = p.1 := by dsimp [d]; omega
+          have h2 : p.1 + d.natAbs = p.2 := by dsimp [d]; omega
+          rw [h1, h2]
+      exact_mod_cast hnat
+  · intro d _ hnot
+    simp only [Finset.mem_filter] at hnot
+    have hcoeff0 : PowerSeries.coeff n (rootPairSeries d.natAbs) = 0 := by
+      simp only [rootPairSeries, PowerSeries.coeff_mk]
+      have hnc : ¬ (d.natAbs ≤ n ∧ (n - d.natAbs) % 2 = 0) := fun hc =>
+        hnot ⟨by omega, hc⟩
+      simp [hnc]
+    rw [hcoeff0]
+    unfold lmonomQ
+    exact AddMonoidAlgebra.single_zero _
+
+private lemma lmonomQ_sum {N : ℕ} {ι : Type*} (e : Fin N → ℤ) (s : Finset ι) (f : ι → ℚ) :
+    (∑ x ∈ s, lmonomQ e (f x)) = lmonomQ e (∑ x ∈ s, f x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [lmonomQ]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, ih, Finset.sum_insert ha]
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_add]
+
+private lemma coeff_twoPairs_sp4 (r1 r2 : Fin 2 → ℤ) (k M : ℕ) (hkM : k ≤ M) :
+    PowerSeries.coeff k
+      ((invSqSeries r1 * invSqSeries (-r1)) * (invSqSeries r2 * invSqSeries (-r2))) =
+      ∑ a ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+        ∑ b ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+          lmonomQ (a • r1 + b • r2)
+            (PowerSeries.coeff k (rootPairSeries a.natAbs * rootPairSeries b.natAbs)) := by
+  rw [PowerSeries.coeff_mul]
+  have hexp : ∀ p ∈ Finset.antidiagonal k,
+      PowerSeries.coeff p.1 (invSqSeries r1 * invSqSeries (-r1)) *
+        PowerSeries.coeff p.2 (invSqSeries r2 * invSqSeries (-r2)) =
+      ∑ a ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+        ∑ b ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+          lmonomQ (a • r1 + b • r2)
+            (PowerSeries.coeff p.1 (rootPairSeries a.natAbs) *
+              PowerSeries.coeff p.2 (rootPairSeries b.natAbs)) := by
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [coeff_invSqPair_general r1 p.1 M (by omega),
+      coeff_invSqPair_general r2 p.2 M (by omega), Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro b _
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [lmonomQ_sum, PowerSeries.coeff_mul]
+
+/-- Locally finite formal sum `∑_{u ≥ 0} Φ(u)` in `PowerSeries ℚ` (well-defined whenever
+`coeff n (Φ u) = 0` for `u > n`). -/
+private def psSumNat (Φ : ℕ → PowerSeries ℚ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n => ∑ u ∈ Finset.range (n + 1), PowerSeries.coeff n (Φ u)
+
+/-- Locally finite 2D formal sum `∑_{u, v ≥ 0} Ξ(u, v)` in `PowerSeries ℚ`. -/
+private def psSumNat2 (Ξ : ℕ × ℕ → PowerSeries ℚ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n =>
+    ∑ u ∈ Finset.range (n + 1), ∑ v ∈ Finset.range (n + 1), PowerSeries.coeff n (Ξ (u, v))
+
+/-- Locally finite 2D integer formal sum `∑_{(a, b) ∈ ℤ²} Ψ(a, b)` in `PowerSeries ℚ`. -/
+private def psSumInt2 (Ψ : ℤ × ℤ → PowerSeries ℚ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n =>
+    ∑ a ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+      ∑ b ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+        PowerSeries.coeff n (Ψ (a, b))
+
+private lemma coeff_psSumNat_eq_range {Φ : ℕ → PowerSeries ℚ}
+    (hvan : ∀ u n : ℕ, n < u → PowerSeries.coeff n (Φ u) = 0)
+    (n M : ℕ) (hnM : n ≤ M) :
+    PowerSeries.coeff n (psSumNat Φ) =
+      ∑ u ∈ Finset.range (M + 1), PowerSeries.coeff n (Φ u) := by
+  simp only [psSumNat, PowerSeries.coeff_mk]
+  apply Finset.sum_subset (Finset.range_mono (by omega))
+  intro u _ hnot
+  rw [Finset.mem_range] at hnot
+  exact hvan u n (by omega)
+
+private lemma mul_psSumNat (A : PowerSeries ℚ) {Φ : ℕ → PowerSeries ℚ}
+    (hvan : ∀ u n : ℕ, n < u → PowerSeries.coeff n (Φ u) = 0) :
+    A * psSumNat Φ = psSumNat (fun u => A * Φ u) := by
+  ext n
+  conv_rhs => rw [psSumNat, PowerSeries.coeff_mk]
+  rw [PowerSeries.coeff_mul]
+  have hexp : ∀ p ∈ Finset.antidiagonal n,
+      PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (psSumNat Φ) =
+        ∑ u ∈ Finset.range (n + 1), PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (Φ u) := by
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [coeff_psSumNat_eq_range hvan p.2 n (by omega), Finset.mul_sum]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro u _
+  rw [← PowerSeries.coeff_mul]
+
+private lemma mul_psSumNat2 (A : PowerSeries ℚ) {Ξ : ℕ × ℕ → PowerSeries ℚ}
+    (hvan : ∀ u v n : ℕ, (n < u ∨ n < v) → PowerSeries.coeff n (Ξ (u, v)) = 0) :
+    A * psSumNat2 Ξ = psSumNat2 (fun uv => A * Ξ uv) := by
+  ext n
+  have hrect : ∀ m M : ℕ, m ≤ M →
+      PowerSeries.coeff m (psSumNat2 Ξ) =
+        ∑ u ∈ Finset.range (M + 1), ∑ v ∈ Finset.range (M + 1),
+          PowerSeries.coeff m (Ξ (u, v)) := by
+    intro m M hmM
+    simp only [psSumNat2, PowerSeries.coeff_mk]
+    trans ∑ u ∈ Finset.range (m + 1), ∑ v ∈ Finset.range (M + 1),
+        PowerSeries.coeff m (Ξ (u, v))
+    · apply Finset.sum_congr rfl
+      intro u _
+      apply Finset.sum_subset (Finset.range_mono (by omega))
+      intro v _ hnot
+      rw [Finset.mem_range] at hnot
+      exact hvan u v m (Or.inr (by omega))
+    · apply Finset.sum_subset (Finset.range_mono (by omega))
+      intro u _ hnot
+      rw [Finset.mem_range] at hnot
+      apply Finset.sum_eq_zero
+      intro v _
+      exact hvan u v m (Or.inl (by omega))
+  conv_rhs => rw [psSumNat2, PowerSeries.coeff_mk]
+  rw [PowerSeries.coeff_mul]
+  have hexp : ∀ p ∈ Finset.antidiagonal n,
+      PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (psSumNat2 Ξ) =
+        ∑ u ∈ Finset.range (n + 1), ∑ v ∈ Finset.range (n + 1),
+          PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (Ξ (u, v)) := by
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [hrect p.2 n (by omega), Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro u _
+    rw [Finset.mul_sum]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro u _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro v _
+  rw [← PowerSeries.coeff_mul]
+
+private lemma coeff_psSumInt2_eq_box {Ψ : ℤ × ℤ → PowerSeries ℚ}
+    (hvan : ∀ (a b : ℤ) (n : ℕ), (n < a.natAbs ∨ n < b.natAbs) →
+      PowerSeries.coeff n (Ψ (a, b)) = 0)
+    (n M : ℕ) (hnM : n ≤ M) :
+    PowerSeries.coeff n (psSumInt2 Ψ) =
+      ∑ a ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+        ∑ b ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+          PowerSeries.coeff n (Ψ (a, b)) := by
+  simp only [psSumInt2, PowerSeries.coeff_mk]
+  have hsub : Finset.Icc (-(n : ℤ)) (n : ℤ) ⊆ Finset.Icc (-(M : ℤ)) (M : ℤ) := by
+    intro x hx; rw [Finset.mem_Icc] at hx ⊢; omega
+  trans ∑ a ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+      ∑ b ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), PowerSeries.coeff n (Ψ (a, b))
+  · apply Finset.sum_congr rfl
+    intro a _
+    apply Finset.sum_subset hsub
+    intro b _ hnot
+    rw [Finset.mem_Icc] at hnot
+    exact hvan a b n (Or.inr (by omega))
+  · apply Finset.sum_subset hsub
+    intro a _ hnot
+    rw [Finset.mem_Icc] at hnot
+    apply Finset.sum_eq_zero
+    intro b _
+    exact hvan a b n (Or.inl (by omega))
+
+private lemma mul_psSumInt2 (A : PowerSeries ℚ) {Ψ : ℤ × ℤ → PowerSeries ℚ}
+    (hvan : ∀ (a b : ℤ) (n : ℕ), (n < a.natAbs ∨ n < b.natAbs) →
+      PowerSeries.coeff n (Ψ (a, b)) = 0) :
+    A * psSumInt2 Ψ = psSumInt2 (fun ab => A * Ψ ab) := by
+  ext n
+  conv_rhs => rw [psSumInt2, PowerSeries.coeff_mk]
+  rw [PowerSeries.coeff_mul]
+  have hexp : ∀ p ∈ Finset.antidiagonal n,
+      PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (psSumInt2 Ψ) =
+        ∑ a ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+          ∑ b ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+            PowerSeries.coeff p.1 A * PowerSeries.coeff p.2 (Ψ (a, b)) := by
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [coeff_psSumInt2_eq_box hvan p.2 n (by omega), Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [Finset.mul_sum]
+  rw [Finset.sum_congr rfl hexp, Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [← PowerSeries.coeff_mul]
+
+private def fTermSeries (x y α β : ℤ) : PowerSeries ℚ :=
+  rootPairSeries x.natAbs * rootPairSeries y.natAbs *
+    (rootPairSeries (x + y + α).natAbs * rootPairSeries (x - y + β).natAbs)
+
+private lemma coeff_sp4EightRootSeries_at_neg (α β : ℤ) (hα : α.natAbs ≤ 3) (hβ : β.natAbs ≤ 3)
+    (n : ℕ) :
+    (PowerSeries.coeff n sp4EightRootSeries).coeff (-(mkVec2 (α + β) (α - β))) =
+      PowerSeries.coeff n (psSumInt2 fun ab => fTermSeries ab.1 ab.2 α β) := by
+  unfold sp4EightRootSeries
+  rw [PowerSeries.coeff_mul]
+  have hsum_c :
+      ∀ (s : Finset (ℕ × ℕ)) (g : ℕ × ℕ → LPolyQ 2),
+        (∑ x ∈ s, g x).coeff (-(mkVec2 (α + β) (α - β))) =
+          ∑ x ∈ s, (g x).coeff (-(mkVec2 (α + β) (α - β))) := by
+    intro s g
+    classical
+    induction s using Finset.induction_on with
+    | empty => rfl
+    | insert x s hx ih =>
+      rw [Finset.sum_insert hx, Finset.sum_insert hx]
+      exact congrArg ((g x).coeff _ + ·) ih
+  rw [hsum_c]
+  have hsum_c_int :
+      ∀ (M : ℕ) (g : ℤ → LPolyQ 2) (target : Fin 2 → ℤ),
+        (∑ x ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), g x).coeff target =
+          ∑ x ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), (g x).coeff target := by
+    intro M g target
+    classical
+    induction (Finset.Icc (-(M : ℤ)) (M : ℤ)) using Finset.induction_on with
+    | empty => rfl
+    | insert x s hx ih =>
+      rw [Finset.sum_insert hx, Finset.sum_insert hx]
+      exact congrArg ((g x).coeff target + ·) ih
+  have hm20 : -mkVec2 2 0 = mkVec2 (-2) 0 := by rw [mkVec2_neg]; simp
+  have hm02 : -mkVec2 0 2 = mkVec2 0 (-2) := by rw [mkVec2_neg]; simp
+  have hm11 : -mkVec2 1 1 = mkVec2 (-1) (-1) := by rw [mkVec2_neg]
+  have hm1m1 : -mkVec2 1 (-1) = mkVec2 (-1) 1 := by rw [mkVec2_neg]; simp
+  have hterm : ∀ p ∈ Finset.antidiagonal n,
+      (PowerSeries.coeff p.1
+        ((invSqSeries (mkVec2 2 0) * invSqSeries (mkVec2 (-2) 0)) *
+         (invSqSeries (mkVec2 0 2) * invSqSeries (mkVec2 0 (-2)))) *
+       PowerSeries.coeff p.2
+        ((invSqSeries (mkVec2 1 1) * invSqSeries (mkVec2 (-1) (-1))) *
+         (invSqSeries (mkVec2 1 (-1)) * invSqSeries (mkVec2 (-1) 1)))).coeff
+        (-(mkVec2 (α + β) (α - β))) =
+      ∑ a ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+        ∑ b ∈ Finset.Icc (-(n : ℤ)) (n : ℤ),
+          PowerSeries.coeff p.1 (rootPairSeries a.natAbs * rootPairSeries b.natAbs) *
+            PowerSeries.coeff p.2
+              (rootPairSeries (a + b + α).natAbs * rootPairSeries (a - b + β).natAbs) := by
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [← hm20, ← hm02, ← hm11, ← hm1m1,
+      coeff_twoPairs_sp4 (mkVec2 2 0) (mkVec2 0 2) p.1 n (by omega),
+      coeff_twoPairs_sp4 (mkVec2 1 1) (mkVec2 1 (-1)) p.2 (2 * n + 4) (by omega)]
+    rw [Finset.sum_mul, hsum_c_int]
+    apply Finset.sum_congr rfl
+    intro a ha
+    rw [Finset.mem_Icc] at ha
+    rw [Finset.sum_mul, hsum_c_int]
+    apply Finset.sum_congr rfl
+    intro b hb
+    rw [Finset.mem_Icc] at hb
+    rw [Finset.mul_sum, hsum_c_int]
+    have hc_in : -(a + b + α) ∈ Finset.Icc (-((2 * n + 4 : ℕ) : ℤ)) ((2 * n + 4 : ℕ) : ℤ) := by
+      rw [Finset.mem_Icc]; omega
+    rw [Finset.sum_eq_single (-(a + b + α))]
+    · rw [Finset.mul_sum, hsum_c_int]
+      have hd_in : -(a - b + β) ∈ Finset.Icc (-((2 * n + 4 : ℕ) : ℤ)) ((2 * n + 4 : ℕ) : ℤ) := by
+        rw [Finset.mem_Icc]; omega
+      rw [Finset.sum_eq_single (-(a - b + β))]
+      · unfold lmonomQ
+        rw [AddMonoidAlgebra.single_mul_single]
+        have heq_vec :
+            (a • mkVec2 2 0 + b • mkVec2 0 2) +
+              ((-(a + b + α)) • mkVec2 1 1 + (-(a - b + β)) • mkVec2 1 (-1)) =
+            -(mkVec2 (α + β) (α - β)) := by
+          simp only [zsmul_mkVec2, mkVec2_add, mkVec2_neg]
+          congr 1 <;> ring
+        rw [heq_vec, Int.natAbs_neg, Int.natAbs_neg]
+        change (Finsupp.single (-(mkVec2 (α + β) (α - β))) _) (-(mkVec2 (α + β) (α - β))) = _
+        simp
+      · intro d _ hd_ne
+        unfold lmonomQ
+        rw [AddMonoidAlgebra.single_mul_single]
+        have hne_vec :
+            -(mkVec2 (α + β) (α - β)) ≠
+              (a • mkVec2 2 0 + b • mkVec2 0 2) +
+                ((-(a + b + α)) • mkVec2 1 1 + d • mkVec2 1 (-1)) := by
+          intro h
+          rw [mkVec2_neg] at h
+          simp only [zsmul_mkVec2, mkVec2_add] at h
+          have ⟨h0, h1⟩ := mkVec2_inj h
+          omega
+        change (Finsupp.single _ _) (-(mkVec2 (α + β) (α - β))) = 0
+        rw [Finsupp.single_apply]
+        split_ifs with hh
+        · exact False.elim (hne_vec hh)
+        · rfl
+      · intro hnot; exact False.elim (hnot hd_in)
+    · intro c _ hc_ne
+      rw [Finset.mul_sum, hsum_c_int]
+      apply Finset.sum_eq_zero
+      intro d _
+      unfold lmonomQ
+      rw [AddMonoidAlgebra.single_mul_single]
+      have hne_vec :
+          -(mkVec2 (α + β) (α - β)) ≠
+            (a • mkVec2 2 0 + b • mkVec2 0 2) +
+              (c • mkVec2 1 1 + d • mkVec2 1 (-1)) := by
+        intro h
+        rw [mkVec2_neg] at h
+        simp only [zsmul_mkVec2, mkVec2_add] at h
+        have ⟨h0, h1⟩ := mkVec2_inj h
+        omega
+      change (Finsupp.single _ _) (-(mkVec2 (α + β) (α - β))) = 0
+      rw [Finsupp.single_apply]
+      split_ifs with hh
+      · exact False.elim (hne_vec hh)
+      · rfl
+    · intro hnot; exact False.elim (hnot hc_in)
+  rw [Finset.sum_congr rfl hterm, Finset.sum_comm]
+  simp only [psSumInt2, fTermSeries, PowerSeries.coeff_mk]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [← PowerSeries.coeff_mul]
+
+private lemma ctQ_d4OrbitQ_mul_sp4EightRootSeries (α β : ℤ)
+    (hα : α.natAbs ≤ 3) (hβ : β.natAbs ≤ 3) (n : ℕ) :
+    ctQ (d4OrbitQ (α + β) (α - β) * PowerSeries.coeff n sp4EightRootSeries) =
+      PowerSeries.coeff n (psSumInt2 fun ab =>
+        fTermSeries ab.1 ab.2 α β + fTermSeries ab.1 (-ab.2) α β +
+        fTermSeries (-ab.1) ab.2 α β + fTermSeries (-ab.1) (-ab.2) α β +
+        fTermSeries ab.2 ab.1 α β + fTermSeries ab.2 (-ab.1) α β +
+        fTermSeries (-ab.2) ab.1 α β + fTermSeries (-ab.2) (-ab.1) α β) := by
+  unfold d4OrbitQ
+  simp only [add_mul, ctQ_add, ctQ_lmonomQ_mul_two]
+  have hr1 : mkVec2 (α + β) (-(α - β)) = mkVec2 (β + α) (β - α) := by congr 1 <;> ring
+  have hr2 : mkVec2 (-(α + β)) (α - β) = mkVec2 ((-β) + (-α)) ((-β) - (-α)) := by congr 1 <;> ring
+  have hr3 : mkVec2 (-(α + β)) (-(α - β)) = mkVec2 ((-α) + (-β)) ((-α) - (-β)) := by
+    congr 1 <;> ring
+  have hr4 : mkVec2 (α - β) (α + β) = mkVec2 (α + (-β)) (α - (-β)) := by congr 1; ring
+  have hr5 : mkVec2 (α - β) (-(α + β)) = mkVec2 ((-β) + α) ((-β) - α) := by congr 1 <;> ring
+  have hr6 : mkVec2 (-(α - β)) (α + β) = mkVec2 (β + (-α)) (β - (-α)) := by congr 1 <;> ring
+  have hr7 : mkVec2 (-(α - β)) (-(α + β)) = mkVec2 ((-α) + β) ((-α) - β) := by congr 1 <;> ring
+  rw [hr1, hr2, hr3, hr4, hr5, hr6, hr7,
+    coeff_sp4EightRootSeries_at_neg α β hα hβ n,
+    coeff_sp4EightRootSeries_at_neg β α hβ hα n,
+    coeff_sp4EightRootSeries_at_neg (-β) (-α) (by simpa using hβ) (by simpa using hα) n,
+    coeff_sp4EightRootSeries_at_neg (-α) (-β) (by simpa using hα) (by simpa using hβ) n,
+    coeff_sp4EightRootSeries_at_neg α (-β) hα (by simpa using hβ) n,
+    coeff_sp4EightRootSeries_at_neg (-β) α (by simpa using hβ) hα n,
+    coeff_sp4EightRootSeries_at_neg β (-α) hβ (by simpa using hα) n,
+    coeff_sp4EightRootSeries_at_neg (-α) β (by simpa using hα) hβ n]
+  simp only [psSumInt2, PowerSeries.coeff_mk, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro b _
+  have heq : ∀ x y : ℤ,
+      fTermSeries x y β α = fTermSeries x (-y) α β ∧
+      fTermSeries x y (-β) (-α) = fTermSeries (-x) y α β ∧
+      fTermSeries x y (-α) (-β) = fTermSeries (-x) (-y) α β ∧
+      fTermSeries x y α (-β) = fTermSeries y x α β ∧
+      fTermSeries x y (-β) α = fTermSeries (-y) x α β ∧
+      fTermSeries x y β (-α) = fTermSeries y (-x) α β ∧
+      fTermSeries x y (-α) β = fTermSeries (-y) (-x) α β := by
+    intro x y
+    unfold fTermSeries
+    have hn1 : (x - y + α).natAbs = (x + -y + α).natAbs := rfl
+    have hn2 : (x + y + β).natAbs = (x - -y + β).natAbs := by congr 1; ring
+    have hn3 : (x + y + -β).natAbs = (-x - y + β).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn4 : (x - y + -α).natAbs = (-x + y + α).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn5 : (x + y + -α).natAbs = (-x + -y + α).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn6 : (x - y + -β).natAbs = (-x - -y + β).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn7 : (x + y + α).natAbs = (y + x + α).natAbs := by congr 1; ring
+    have hn8 : (x - y + -β).natAbs = (y - x + β).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn9 : (x + y + -β).natAbs = (-y - x + β).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn10 : (x - y + α).natAbs = (-y + x + α).natAbs := by congr 1; ring
+    have hn11 : (x + y + β).natAbs = (y - -x + β).natAbs := by congr 1; ring
+    have hn12 : (x - y + -α).natAbs = (y + -x + α).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn13 : (x + y + -α).natAbs = (-y + -x + α).natAbs := by
+      rw [← Int.natAbs_neg]; congr 1; ring
+    have hn14 : (x - y + β).natAbs = (-y - -x + β).natAbs := by congr 1; ring
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [Int.natAbs_neg, hn1, hn2]; ring
+    · rw [Int.natAbs_neg, hn3, hn4]; ring
+    · rw [Int.natAbs_neg, Int.natAbs_neg, hn5, hn6]
+    · rw [hn7, hn8]; ring
+    · rw [Int.natAbs_neg, hn9, hn10]; ring
+    · rw [Int.natAbs_neg, hn11, hn12]; ring
+    · rw [Int.natAbs_neg, Int.natAbs_neg, hn13, hn14]; ring
+  rcases heq a b with ⟨h1, h2, h3, h4, h5, h6, h7⟩
+  simp only [map_add, h1, h2, h3, h4, h5, h6, h7]
+  ring
+
+/-- 7-orbit cleared polynomial kernel `W_raw(x, y)` before `D₄`-symmetrization. -/
+private def wRawPoly (x y : ℤ) : PowerSeries ℚ :=
+  rootPairPoly x.natAbs * rootPairPoly y.natAbs *
+    (rootPairPoly (x + y).natAbs * rootPairPoly (x - y).natAbs -
+     rootPairPoly (x + y + 1).natAbs * rootPairPoly (x - y + 1).natAbs -
+     rootPairPoly (x + y + 2).natAbs * rootPairPoly (x - y + 2).natAbs +
+     rootPairPoly (x + y + 3).natAbs * rootPairPoly (x - y + 1).natAbs -
+     rootPairPoly (x + y + 1).natAbs * rootPairPoly (x - y).natAbs +
+     2 * (rootPairPoly (x + y + 2).natAbs * rootPairPoly (x - y + 1).natAbs) -
+     rootPairPoly (x + y + 3).natAbs * rootPairPoly (x - y).natAbs)
+
+/-- `D₄`-symmetrized cleared polynomial kernel `W̃(a, b)` on `ℤ²`. -/
+private def wTildePoly (a b : ℤ) : PowerSeries ℚ :=
+  wRawPoly a b + wRawPoly a (-b) + wRawPoly (-a) b + wRawPoly (-a) (-b) +
+  wRawPoly b a + wRawPoly b (-a) + wRawPoly (-b) a + wRawPoly (-b) (-a)
+
+private lemma wTildePoly_neg_left (a b : ℤ) : wTildePoly (-a) b = wTildePoly a b := by
+  unfold wTildePoly; simp only [neg_neg]; abel
+
+private lemma wTildePoly_neg_right (a b : ℤ) : wTildePoly a (-b) = wTildePoly a b := by
+  unfold wTildePoly; simp only [neg_neg]; abel
+
+private lemma wTildePoly_swap (a b : ℤ) : wTildePoly b a = wTildePoly a b := by
+  unfold wTildePoly; abel
+
+private lemma coeff_prod_eq_zero_of_lt {A B : PowerSeries ℚ} {mA mB n : ℕ}
+    (hA : ∀ k < mA, PowerSeries.coeff k A = 0)
+    (hB : ∀ k < mB, PowerSeries.coeff k B = 0)
+    (hn : n < mA + mB) :
+    PowerSeries.coeff n (A * B) = 0 := by
+  rw [PowerSeries.coeff_mul]
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [Finset.mem_antidiagonal] at hp
+  by_cases h1 : p.1 < mA
+  · rw [hA p.1 h1, zero_mul]
+  · rw [hB p.2 (by omega), mul_zero]
+
+private lemma coeff_wRawPoly_eq_zero_of_lt {x y : ℤ} {n : ℕ}
+    (hn : n < x.natAbs + y.natAbs) :
+    PowerSeries.coeff n (wRawPoly x y) = 0 := by
+  unfold wRawPoly
+  refine coeff_prod_eq_zero_of_lt (mA := x.natAbs + y.natAbs) (mB := 0) ?_ ?_ (by omega)
+  · intro k hk
+    exact coeff_prod_eq_zero_of_lt
+      (fun _ h => coeff_rootPairPoly_eq_zero_of_lt h)
+      (fun _ h => coeff_rootPairPoly_eq_zero_of_lt h) hk
+  · intro k hk; omega
+
+private lemma coeff_wTildePoly_eq_zero_of_lt {a b : ℤ} {n : ℕ}
+    (hn : n < a.natAbs + b.natAbs) :
+    PowerSeries.coeff n (wTildePoly a b) = 0 := by
+  have hw : ∀ x y : ℤ, x.natAbs + y.natAbs = a.natAbs + b.natAbs →
+      PowerSeries.coeff n (wRawPoly x y) = 0 :=
+    fun _ _ h => coeff_wRawPoly_eq_zero_of_lt (h ▸ hn)
+  unfold wTildePoly
+  simp only [map_add]
+  rw [hw a b rfl, hw a (-b) (by simp), hw (-a) b (by simp), hw (-a) (-b) (by simp),
+    hw b a (Nat.add_comm _ _), hw b (-a) (by simp [Nat.add_comm]),
+    hw (-b) a (by simp [Nat.add_comm]), hw (-b) (-a) (by simp [Nat.add_comm])]
+  ring
+
+private lemma one_sub_X_sq_pow12_mul_J2Series :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * J2Series =
+      psSumInt2 (fun ab => wTildePoly ab.1 ab.2) := by
+  let fRaw : ℤ → ℤ → PowerSeries ℚ := fun x y =>
+    fTermSeries x y 0 0 - fTermSeries x y 1 1 - fTermSeries x y 2 2 +
+      fTermSeries x y 3 1 - fTermSeries x y 1 0 + 2 * fTermSeries x y 2 1 -
+      fTermSeries x y 3 0
+  let fTilde : ℤ × ℤ → PowerSeries ℚ := fun ab =>
+    fRaw ab.1 ab.2 + fRaw ab.1 (-ab.2) + fRaw (-ab.1) ab.2 + fRaw (-ab.1) (-ab.2) +
+    fRaw ab.2 ab.1 + fRaw ab.2 (-ab.1) + fRaw (-ab.2) ab.1 + fRaw (-ab.2) (-ab.1)
+  have hJ2 : J2Series = psSumInt2 fTilde := by
+    ext n
+    simp only [J2Series, PowerSeries.coeff_mk]
+    rw [intToQPoly_symplecticKernel_two_eq_d4Orbits]
+    simp only [sub_mul, add_mul, ctQ_sub, ctQ_add]
+    have h2m : ctQ (2 * d4OrbitQ 3 1 * PowerSeries.coeff n sp4EightRootSeries) =
+        2 * ctQ (d4OrbitQ 3 1 * PowerSeries.coeff n sp4EightRootSeries) := by
+      have h2a : (2 : LPolyQ 2) * d4OrbitQ 3 1 * PowerSeries.coeff n sp4EightRootSeries =
+          algebraMap ℚ (LPolyQ 2) 2 * (d4OrbitQ 3 1 * PowerSeries.coeff n sp4EightRootSeries) := by
+        rw [map_ofNat]; ring
+      rw [h2a, ctQ_algebraMap_mul]
+    rw [h2m,
+      show d4OrbitQ 0 0 = d4OrbitQ (0 + 0) (0 - 0) by rfl,
+      show d4OrbitQ 2 0 = d4OrbitQ (1 + 1) (1 - 1) by rfl,
+      show d4OrbitQ 4 0 = d4OrbitQ (2 + 2) (2 - 2) by rfl,
+      show d4OrbitQ 4 2 = d4OrbitQ (3 + 1) (3 - 1) by rfl,
+      show d4OrbitQ 1 1 = d4OrbitQ (1 + 0) (1 - 0) by rfl,
+      show d4OrbitQ 3 1 = d4OrbitQ (2 + 1) (2 - 1) by rfl,
+      show d4OrbitQ 3 3 = d4OrbitQ (3 + 0) (3 - 0) by rfl]
+    repeat rw [ctQ_d4OrbitQ_mul_sp4EightRootSeries _ _ (by decide) (by decide) n]
+    simp only [psSumInt2, PowerSeries.coeff_mk]
+    rw [Finset.mul_sum]
+    simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [Finset.mul_sum]
+    simp only [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro b _
+    have h2c : ∀ S : PowerSeries ℚ, PowerSeries.coeff n (2 * S) = 2 * PowerSeries.coeff n S := by
+      intro S
+      have : (2 : PowerSeries ℚ) * S = (2 : ℚ) • S := by rw [Algebra.smul_def, map_ofNat]
+      rw [this, PowerSeries.coeff_smul, smul_eq_mul]
+    dsimp [fTilde, fRaw]
+    simp only [map_add, map_sub, h2c]
+    ring
+  have hfTerm_van : ∀ (x y α β : ℤ) (n : ℕ), n < x.natAbs + y.natAbs →
+      PowerSeries.coeff n (fTermSeries x y α β) = 0 := by
+    intro x y α β n hn
+    unfold fTermSeries
+    refine coeff_prod_eq_zero_of_lt (mA := x.natAbs + y.natAbs) (mB := 0) ?_ ?_ (by omega)
+    · intro k hk
+      exact coeff_prod_eq_zero_of_lt
+        (fun _ h => coeff_rootPairSeries_eq_zero_of_lt h)
+        (fun _ h => coeff_rootPairSeries_eq_zero_of_lt h) hk
+    · intro k hk; omega
+  have hfTilde_van : ∀ (a b : ℤ) (n : ℕ), (n < a.natAbs ∨ n < b.natAbs) →
+      PowerSeries.coeff n (fTilde (a, b)) = 0 := by
+    intro a b n h
+    have hab : n < a.natAbs + b.natAbs := by omega
+    have hfRaw_van : ∀ (x y : ℤ), n < x.natAbs + y.natAbs →
+        PowerSeries.coeff n (fRaw x y) = 0 := by
+      intro x y hxy
+      dsimp [fRaw]
+      have h2c : ∀ S : PowerSeries ℚ, PowerSeries.coeff n (2 * S) = 2 * PowerSeries.coeff n S := by
+        intro S
+        have : (2 : PowerSeries ℚ) * S = (2 : ℚ) • S := by rw [Algebra.smul_def, map_ofNat]
+        rw [this, PowerSeries.coeff_smul, smul_eq_mul]
+      simp only [map_sub, map_add, h2c, hfTerm_van x y _ _ n hxy]
+      ring
+    dsimp [fTilde]
+    simp only [map_add]
+    rw [hfRaw_van a b hab, hfRaw_van a (-b) (by simpa using hab),
+      hfRaw_van (-a) b (by simpa using hab), hfRaw_van (-a) (-b) (by simpa using hab),
+      hfRaw_van b a (by simpa [Nat.add_comm] using hab),
+      hfRaw_van b (-a) (by simpa [Nat.add_comm] using hab),
+      hfRaw_van (-b) a (by simpa [Nat.add_comm] using hab),
+      hfRaw_van (-b) (-a) (by simpa [Nat.add_comm] using hab)]
+    ring
+  rw [hJ2, mul_psSumInt2 _ hfTilde_van]
+  congr 1
+  ext ⟨a, b⟩
+  have hclear_fTerm : ∀ x y α β : ℤ,
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y α β =
+        rootPairPoly x.natAbs * rootPairPoly y.natAbs *
+          (rootPairPoly (x + y + α).natAbs * rootPairPoly (x - y + β).natAbs) := by
+    intro x y α β
+    unfold fTermSeries
+    set U3 : PowerSeries ℚ := (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 3
+    calc
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 *
+          (rootPairSeries x.natAbs * rootPairSeries y.natAbs *
+            (rootPairSeries (x + y + α).natAbs * rootPairSeries (x - y + β).natAbs))
+        = (U3 * rootPairSeries x.natAbs) * (U3 * rootPairSeries y.natAbs) *
+            ((U3 * rootPairSeries (x + y + α).natAbs) *
+             (U3 * rootPairSeries (x - y + β).natAbs)) := by
+            dsimp [U3]; ring
+      _ = rootPairPoly x.natAbs * rootPairPoly y.natAbs *
+            (rootPairPoly (x + y + α).natAbs * rootPairPoly (x - y + β).natAbs) := by
+            simp only [U3, one_sub_X_sq_cube_mul_rootPairSeries]
+  have hclear_fRaw : ∀ x y : ℤ,
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fRaw x y = wRawPoly x y := by
+    intro x y
+    dsimp [fRaw, wRawPoly]
+    have hexp :
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 *
+          (fTermSeries x y 0 0 - fTermSeries x y 1 1 - fTermSeries x y 2 2 +
+            fTermSeries x y 3 1 - fTermSeries x y 1 0 + 2 * fTermSeries x y 2 1 -
+            fTermSeries x y 3 0) =
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 0 0 -
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 1 1 -
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 2 2 +
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 3 1 -
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 1 0 +
+        2 * ((1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 2 1) -
+        (1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 12 * fTermSeries x y 3 0 := by
+      ring
+    rw [hexp]
+    simp only [hclear_fTerm, add_zero]
+    ring
+  dsimp [fTilde, wTildePoly]
+  simp only [mul_add, hclear_fRaw]
+
+private lemma sum_Icc_symm_int (g : ℤ → ℚ) (hg : ∀ x : ℤ, g (-x) = g x) :
+    ∀ M : ℕ,
+      (∑ x ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), g x) =
+        g 0 + 2 * ∑ k ∈ Finset.Icc 1 M, g (k : ℤ)
+  | 0 => by simp
+  | m + 1 => by
+    have hsplit1 :
+        Finset.Icc (-((m + 1 : ℕ) : ℤ)) ((m + 1 : ℕ) : ℤ) =
+          insert (-((m + 1 : ℕ) : ℤ))
+            (insert ((m + 1 : ℕ) : ℤ) (Finset.Icc (-(m : ℤ)) (m : ℤ))) := by
+      ext x
+      simp only [Finset.mem_Icc, Finset.mem_insert]
+      omega
+    have hnot1 : -((m + 1 : ℕ) : ℤ) ∉
+        insert ((m + 1 : ℕ) : ℤ) (Finset.Icc (-(m : ℤ)) (m : ℤ)) := by
+      simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+    have hnot2 : ((m + 1 : ℕ) : ℤ) ∉ Finset.Icc (-(m : ℤ)) (m : ℤ) := by
+      simp only [Finset.mem_Icc]; omega
+    have hsplit2 : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
+      ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot3 : m + 1 ∉ Finset.Icc 1 m := by simp only [Finset.mem_Icc]; omega
+    rw [hsplit1, Finset.sum_insert hnot1, Finset.sum_insert hnot2,
+      sum_Icc_symm_int g hg m, hg, hsplit2, Finset.sum_insert hnot3]
+    ring
+
+private lemma sum_box_d4_symm (φ : ℤ → ℤ → ℚ)
+    (hneg1 : ∀ a b : ℤ, φ (-a) b = φ a b)
+    (hneg2 : ∀ a b : ℤ, φ a (-b) = φ a b)
+    (hswap : ∀ a b : ℤ, φ b a = φ a b) :
+    ∀ M : ℕ,
+      (∑ a ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
+        ∑ b ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), φ a b) =
+      φ 0 0 +
+        4 * (∑ a ∈ Finset.Icc 1 M, φ (a : ℤ) 0) +
+        4 * (∑ a ∈ Finset.Icc 1 M, φ (a : ℤ) (a : ℤ)) +
+        8 * (∑ a ∈ Finset.Icc 1 M, ∑ b ∈ Finset.Icc 1 (a - 1), φ (a : ℤ) (b : ℤ))
+  | 0 => by simp
+  | m + 1 => by
+    have hsplit1 :
+        Finset.Icc (-((m + 1 : ℕ) : ℤ)) ((m + 1 : ℕ) : ℤ) =
+          insert (-((m + 1 : ℕ) : ℤ))
+            (insert ((m + 1 : ℕ) : ℤ) (Finset.Icc (-(m : ℤ)) (m : ℤ))) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot1 : -((m + 1 : ℕ) : ℤ) ∉
+        insert ((m + 1 : ℕ) : ℤ) (Finset.Icc (-(m : ℤ)) (m : ℤ)) := by
+      simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+    have hnot2 : ((m + 1 : ℕ) : ℤ) ∉ Finset.Icc (-(m : ℤ)) (m : ℤ) := by
+      simp only [Finset.mem_Icc]; omega
+    rw [hsplit1, Finset.sum_insert hnot1, Finset.sum_insert hnot2]
+    have hin : ∀ a : ℤ,
+        (∑ b ∈ insert (-((m + 1 : ℕ) : ℤ))
+          (insert ((m + 1 : ℕ) : ℤ) (Finset.Icc (-(m : ℤ)) (m : ℤ))), φ a b) =
+        (∑ b ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), φ a b) + 2 * φ a ((m + 1 : ℕ) : ℤ) := by
+      intro a
+      rw [Finset.sum_insert hnot1, Finset.sum_insert hnot2, hneg2]
+      ring
+    simp_rw [hin]
+    have hout_m :
+        (∑ b ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), φ (-((m + 1 : ℕ) : ℤ)) b) =
+          ∑ b ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), φ ((m + 1 : ℕ) : ℤ) b := by
+      apply Finset.sum_congr rfl
+      intro b _; exact hneg1 _ b
+    rw [hout_m, hneg1 ((m + 1 : ℕ) : ℤ) ((m + 1 : ℕ) : ℤ)]
+    rw [Finset.sum_add_distrib, sum_box_d4_symm φ hneg1 hneg2 hswap m, ← Finset.mul_sum]
+    have hrow : (∑ a ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), φ a ((m + 1 : ℕ) : ℤ)) =
+        φ ((m + 1 : ℕ) : ℤ) 0 + 2 * ∑ b ∈ Finset.Icc 1 m, φ ((m + 1 : ℕ) : ℤ) (b : ℤ) := by
+      have hsw : ∀ a : ℤ, φ a ((m + 1 : ℕ) : ℤ) = φ ((m + 1 : ℕ) : ℤ) a :=
+        fun a => hswap ((m + 1 : ℕ) : ℤ) a
+      simp_rw [hsw]
+      exact sum_Icc_symm_int (fun b => φ ((m + 1 : ℕ) : ℤ) b)
+        (fun b => hneg2 _ b) m
+    have hcol : (∑ b ∈ Finset.Icc (-(m : ℤ)) (m : ℤ), φ ((m + 1 : ℕ) : ℤ) b) =
+        φ ((m + 1 : ℕ) : ℤ) 0 + 2 * ∑ b ∈ Finset.Icc 1 m, φ ((m + 1 : ℕ) : ℤ) (b : ℤ) :=
+      sum_Icc_symm_int (fun b => φ ((m + 1 : ℕ) : ℤ) b) (fun b => hneg2 _ b) m
+    rw [hrow, hcol]
+    have hsplit_m : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
+      ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot_m : m + 1 ∉ Finset.Icc 1 m := by simp only [Finset.mem_Icc]; omega
+    rw [hsplit_m, Finset.sum_insert hnot_m, Finset.sum_insert hnot_m,
+      Finset.sum_insert hnot_m]
+    simp only [Nat.add_sub_cancel]
+    ring
+
+private lemma wedge_split_rays_cone (φ : ℤ → ℤ → ℚ) :
+    ∀ K : ℕ,
+      φ 0 0 +
+        4 * (∑ a ∈ Finset.Icc 1 (K + 3), φ (a : ℤ) 0) +
+        4 * (∑ a ∈ Finset.Icc 1 (K + 3), φ (a : ℤ) (a : ℤ)) +
+        8 * (∑ a ∈ Finset.Icc 1 (K + 3), ∑ b ∈ Finset.Icc 1 (a - 1), φ (a : ℤ) (b : ℤ)) =
+      (φ 0 0 + 4 * φ 1 0 + 4 * φ 1 1 + 4 * φ 2 0 + 8 * φ 2 1 + 4 * φ 2 2) +
+        4 * (∑ u ∈ Finset.range (K + 1), φ ((3 + u : ℕ) : ℤ) 0) +
+        4 * (∑ u ∈ Finset.range (K + 1), φ ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ)) +
+        8 * (∑ u ∈ Finset.range (K + 1), φ ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ)) +
+        8 * (∑ u ∈ Finset.range (K + 1), φ ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) +
+        8 * (∑ w ∈ Finset.range K,
+              ∑ u ∈ Finset.range (w + 1),
+                φ ((4 + u + (w - u) : ℕ) : ℤ) ((1 + u : ℕ) : ℤ))
+  | 0 => by
+    have h13 : Finset.Icc 1 3 = ({1, 2, 3} : Finset ℕ) := by decide
+    have h12 : Finset.Icc 1 2 = ({1, 2} : Finset ℕ) := by decide
+    rw [Nat.zero_add, h13]
+    simp [h12]
+    ring
+  | K + 1 => by
+    have hsplit : Finset.Icc 1 (K + 1 + 3) = insert (K + 4) (Finset.Icc 1 (K + 3)) := by
+      ext a; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot : K + 4 ∉ Finset.Icc 1 (K + 3) := by simp only [Finset.mem_Icc]; omega
+    rw [hsplit, Finset.sum_insert hnot, Finset.sum_insert hnot, Finset.sum_insert hnot]
+    have hprev := wedge_split_rays_cone φ K
+    have hb_split :
+        Finset.Icc 1 (K + 4 - 1) =
+          insert (K + 3) (insert (K + 2) (Finset.Icc 1 (K + 1))) := by
+      ext b; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hb_not1 : K + 3 ∉ insert (K + 2) (Finset.Icc 1 (K + 1)) := by
+      simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+    have hb_not2 : K + 2 ∉ Finset.Icc 1 (K + 1) := by simp only [Finset.mem_Icc]; omega
+    rw [hb_split, Finset.sum_insert hb_not1, Finset.sum_insert hb_not2]
+    have hcone_row :
+        (∑ b ∈ Finset.Icc 1 (K + 1), φ ((K + 4 : ℕ) : ℤ) (b : ℤ)) =
+          ∑ u ∈ Finset.range (K + 1), φ ((4 + u + (K - u) : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) := by
+      refine Finset.sum_bij (fun b _ => b - 1) ?_ ?_ ?_ ?_
+      · intro b hb; rw [Finset.mem_Icc] at hb; rw [Finset.mem_range]; omega
+      · intro b1 hb1 b2 hb2 h; rw [Finset.mem_Icc] at hb1 hb2; omega
+      · intro u hu; rw [Finset.mem_range] at hu
+        exact ⟨1 + u, Finset.mem_Icc.mpr (by omega), by omega⟩
+      · intro b hb; rw [Finset.mem_Icc] at hb
+        have h1 : 4 + (b - 1) + (K - (b - 1)) = K + 4 := by omega
+        have h2 : 1 + (b - 1) = b := by omega
+        rw [h1, h2]
+    rw [hcone_row, Finset.sum_range_succ (fun u => φ ((3 + u : ℕ) : ℤ) 0) (K + 1),
+      Finset.sum_range_succ (fun u => φ ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ)) (K + 1),
+      Finset.sum_range_succ (fun u => φ ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ)) (K + 1),
+      Finset.sum_range_succ (fun u => φ ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) (K + 1),
+      Finset.sum_range_succ
+        (fun w => ∑ u ∈ Finset.range (w + 1),
+          φ ((4 + u + (w - u) : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) K]
+    have ha1 : 3 + (K + 1) = K + 4 := by omega
+    have ha2 : 2 + (K + 1) = K + 3 := by omega
+    have ha3 : 1 + (K + 1) = K + 2 := by omega
+    rw [ha1, ha2, ha3]
+    linarith
+
+private lemma psSumInt2_wTildePoly_eq_wedge :
+    psSumInt2 (fun ab => wTildePoly ab.1 ab.2) =
+      (wTildePoly 0 0 + (4 : ℚ) • wTildePoly 1 0 + (4 : ℚ) • wTildePoly 1 1 +
+        (4 : ℚ) • wTildePoly 2 0 + (8 : ℚ) • wTildePoly 2 1 + (4 : ℚ) • wTildePoly 2 2) +
+      (4 : ℚ) • psSumNat (fun u => wTildePoly ((3 + u : ℕ) : ℤ) 0) +
+      psSumNat (fun u =>
+        (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) +
+      (8 : ℚ) • psSumNat2 (fun uv =>
+        wTildePoly ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) := by
+  ext n
+  have hvan_int : ∀ (a b : ℤ) (m : ℕ), (m < a.natAbs ∨ m < b.natAbs) →
+      PowerSeries.coeff m (wTildePoly a b) = 0 := by
+    intro a b m h
+    exact coeff_wTildePoly_eq_zero_of_lt (by omega)
+  rw [coeff_psSumInt2_eq_box hvan_int n (n + 1 + 3) (by omega)]
+  let φ : ℤ → ℤ → ℚ := fun a b => PowerSeries.coeff n (wTildePoly a b)
+  change (∑ a ∈ Finset.Icc (-((n + 1 + 3 : ℕ) : ℤ)) ((n + 1 + 3 : ℕ) : ℤ),
+    ∑ b ∈ Finset.Icc (-((n + 1 + 3 : ℕ) : ℤ)) ((n + 1 + 3 : ℕ) : ℤ), φ a b) = _
+  rw [sum_box_d4_symm φ
+    (fun a b => congrArg (PowerSeries.coeff n) (wTildePoly_neg_left a b))
+    (fun a b => congrArg (PowerSeries.coeff n) (wTildePoly_neg_right a b))
+    (fun a b => congrArg (PowerSeries.coeff n) (wTildePoly_swap a b))
+    (n + 1 + 3),
+    wedge_split_rays_cone φ (n + 1)]
+  have hr1_eq : (∑ u ∈ Finset.range (n + 1 + 1), φ ((3 + u : ℕ) : ℤ) 0) =
+      ∑ u ∈ Finset.range (n + 1), φ ((3 + u : ℕ) : ℤ) 0 := by
+    rw [Finset.sum_range_succ]
+    have hz : φ ((3 + (n + 1) : ℕ) : ℤ) 0 = 0 :=
+      coeff_wTildePoly_eq_zero_of_lt (by simp; omega)
+    rw [hz, add_zero]
+  have hr2_eq : (∑ u ∈ Finset.range (n + 1 + 1), φ ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ)) =
+      ∑ u ∈ Finset.range (n + 1), φ ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ) := by
+    rw [Finset.sum_range_succ]
+    have hz : φ ((3 + (n + 1) : ℕ) : ℤ) ((3 + (n + 1) : ℕ) : ℤ) = 0 :=
+      coeff_wTildePoly_eq_zero_of_lt (by simp; omega)
+    rw [hz, add_zero]
+  have hr3_eq : (∑ u ∈ Finset.range (n + 1 + 1), φ ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ)) =
+      ∑ u ∈ Finset.range (n + 1), φ ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ) := by
+    rw [Finset.sum_range_succ]
+    have hz : φ ((3 + (n + 1) : ℕ) : ℤ) ((2 + (n + 1) : ℕ) : ℤ) = 0 :=
+      coeff_wTildePoly_eq_zero_of_lt (by simp; omega)
+    rw [hz, add_zero]
+  have hr4_eq : (∑ u ∈ Finset.range (n + 1 + 1), φ ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) =
+      ∑ u ∈ Finset.range (n + 1), φ ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) := by
+    rw [Finset.sum_range_succ]
+    have hz : φ ((3 + (n + 1) : ℕ) : ℤ) ((1 + (n + 1) : ℕ) : ℤ) = 0 :=
+      coeff_wTildePoly_eq_zero_of_lt (by simp; omega)
+    rw [hz, add_zero]
+  have hcone_eq :
+      (∑ w ∈ Finset.range (n + 1),
+        ∑ u ∈ Finset.range (w + 1),
+          φ ((4 + u + (w - u) : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) =
+      ∑ u ∈ Finset.range (n + 1),
+        ∑ v ∈ Finset.range (n + 1),
+          φ ((4 + u + v : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) := by
+    let S_tri := ((Finset.range (n + 1)).product (Finset.range (n + 1))).filter
+      (fun uv => uv.1 + uv.2 ≤ n)
+    have htri1 :
+        (∑ w ∈ Finset.range (n + 1),
+          ∑ u ∈ Finset.range (w + 1),
+            φ ((4 + u + (w - u) : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) =
+        ∑ uv ∈ S_tri, φ ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ) := by
+      rw [Finset.sum_sigma']
+      refine Finset.sum_bij (fun p _ => (p.2, p.1 - p.2)) ?_ ?_ ?_ ?_
+      · intro p hp
+        simp only [Finset.mem_sigma, Finset.mem_range] at hp
+        simp only [S_tri, Finset.mem_filter, Finset.product_eq_sprod, Finset.mem_product,
+          Finset.mem_range]
+        omega
+      · intro p1 hp1 p2 hp2 heq
+        rcases p1 with ⟨w1, u1⟩
+        rcases p2 with ⟨w2, u2⟩
+        simp only [Finset.mem_sigma, Finset.mem_range] at hp1 hp2
+        simp only [Prod.mk.injEq] at heq
+        have hw_eq : w1 = w2 := by omega
+        have hu_eq : u1 = u2 := by omega
+        subst hw_eq hu_eq
+        rfl
+      · intro uv huv
+        simp only [S_tri, Finset.mem_filter, Finset.product_eq_sprod, Finset.mem_product,
+          Finset.mem_range] at huv
+        refine ⟨⟨uv.1 + uv.2, uv.1⟩, ?_, ?_⟩
+        · simp only [Finset.mem_sigma, Finset.mem_range]; omega
+        · rcases uv with ⟨u, v⟩
+          ext <;> simp
+      · intro _ _; rfl
+    have htri2 :
+        (∑ uv ∈ S_tri, φ ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) =
+        ∑ u ∈ Finset.range (n + 1),
+          ∑ v ∈ Finset.range (n + 1),
+            φ ((4 + u + v : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) := by
+      rw [← Finset.sum_product']
+      apply Finset.sum_subset (Finset.filter_subset _ _)
+      intro uv huv hnot
+      simp only [Finset.mem_filter] at hnot
+      have hgt : n < uv.1 + uv.2 := by
+        by_contra hle; exact hnot ⟨huv, by omega⟩
+      exact coeff_wTildePoly_eq_zero_of_lt (by simp; omega)
+    exact htri1.trans htri2
+  rw [hr1_eq, hr2_eq, hr3_eq, hr4_eq, hcone_eq]
+  simp only [psSumNat, psSumNat2, map_add, PowerSeries.coeff_smul, PowerSeries.coeff_mk,
+    smul_eq_mul, Finset.sum_add_distrib, Finset.mul_sum, φ]
+  ring
+
+/-- Linear-shift helper `linG s d = X^d ((s + d + 1) - (s + d - 1) X²)` for factoring `rootPairPoly`. -/
+private def linG (s : PowerSeries ℚ) (d : ℕ) : PowerSeries ℚ :=
+  (PowerSeries.X : PowerSeries ℚ) ^ d *
+    ((s + (d : PowerSeries ℚ) + 1) -
+      (s + (d : PowerSeries ℚ) - 1) * (PowerSeries.X : PowerSeries ℚ) ^ 2)
+
+private lemma rootPairPoly_eq_X_pow_mul_linG (sh d : ℕ) :
+    rootPairPoly (sh + d) =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh * linG (sh : PowerSeries ℚ) d := by
+  unfold rootPairPoly linG
+  have h1 : ((sh + d + 1 : ℕ) : PowerSeries ℚ) =
+      (sh : PowerSeries ℚ) + (d : PowerSeries ℚ) + 1 := by
+    push_cast; ring
+  have h2 : ((sh + d : ℕ) : PowerSeries ℚ) - 1 =
+      (sh : PowerSeries ℚ) + (d : PowerSeries ℚ) - 1 := by
+    push_cast; ring
+  rw [h1, h2, show sh + d + 2 = sh + (d + 2) by omega,
+    pow_add (PowerSeries.X : PowerSeries ℚ) sh (d + 2),
+    pow_add (PowerSeries.X : PowerSeries ℚ) sh d,
+    pow_add (PowerSeries.X : PowerSeries ℚ) d 2]
+  ring
+
+private lemma rootPairPoly_zero_add (d : ℕ) :
+    rootPairPoly d = linG 0 d := by
+  simpa using rootPairPoly_eq_X_pow_mul_linG 0 d
+
+private lemma rootPairPoly_natAbs_pos {z : ℤ} {sh d : ℕ} (h : z = ((sh + d : ℕ) : ℤ)) :
+    rootPairPoly z.natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh * linG (sh : PowerSeries ℚ) d := by
+  rw [h, Int.natAbs_natCast]
+  exact rootPairPoly_eq_X_pow_mul_linG sh d
+
+private lemma rootPairPoly_natAbs_neg {z : ℤ} {sh d : ℕ} (h : z = -((sh + d : ℕ) : ℤ)) :
+    rootPairPoly z.natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh * linG (sh : PowerSeries ℚ) d := by
+  rw [h, Int.natAbs_neg, Int.natAbs_natCast]
+  exact rootPairPoly_eq_X_pow_mul_linG sh d
+
+private lemma wRawPoly_eval_linear {tot sh1 sh2 d1 d2 : ℕ} {x y : ℤ}
+    {sh_p0 d_p0 sh_p1 d_p1 sh_p2 d_p2 sh_p3 d_p3 : ℕ}
+    {sh_m0 d_m0 sh_m1 d_m1 sh_m2 d_m2 : ℕ}
+    (hx : rootPairPoly x.natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh1 * linG (sh1 : PowerSeries ℚ) d1)
+    (hy : rootPairPoly y.natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh2 * linG (sh2 : PowerSeries ℚ) d2)
+    (hp0 : rootPairPoly (x + y).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_p0 * linG (sh_p0 : PowerSeries ℚ) d_p0)
+    (hp1 : rootPairPoly (x + y + 1).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_p1 * linG (sh_p1 : PowerSeries ℚ) d_p1)
+    (hp2 : rootPairPoly (x + y + 2).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_p2 * linG (sh_p2 : PowerSeries ℚ) d_p2)
+    (hp3 : rootPairPoly (x + y + 3).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_p3 * linG (sh_p3 : PowerSeries ℚ) d_p3)
+    (hm0 : rootPairPoly (x - y).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_m0 * linG (sh_m0 : PowerSeries ℚ) d_m0)
+    (hm1 : rootPairPoly (x - y + 1).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_m1 * linG (sh_m1 : PowerSeries ℚ) d_m1)
+    (hm2 : rootPairPoly (x - y + 2).natAbs =
+      (PowerSeries.X : PowerSeries ℚ) ^ sh_m2 * linG (sh_m2 : PowerSeries ℚ) d_m2)
+    (ht00 : sh1 + sh2 + sh_p0 + sh_m0 = tot)
+    (ht11 : sh1 + sh2 + sh_p1 + sh_m1 = tot)
+    (ht22 : sh1 + sh2 + sh_p2 + sh_m2 = tot)
+    (ht31 : sh1 + sh2 + sh_p3 + sh_m1 = tot)
+    (ht10 : sh1 + sh2 + sh_p1 + sh_m0 = tot)
+    (ht21 : sh1 + sh2 + sh_p2 + sh_m1 = tot)
+    (ht30 : sh1 + sh2 + sh_p3 + sh_m0 = tot) :
+    wRawPoly x y =
+      (PowerSeries.X : PowerSeries ℚ) ^ tot *
+        (linG (sh1 : PowerSeries ℚ) d1 * linG (sh2 : PowerSeries ℚ) d2 *
+          (linG (sh_p0 : PowerSeries ℚ) d_p0 * linG (sh_m0 : PowerSeries ℚ) d_m0 -
+           linG (sh_p1 : PowerSeries ℚ) d_p1 * linG (sh_m1 : PowerSeries ℚ) d_m1 -
+           linG (sh_p2 : PowerSeries ℚ) d_p2 * linG (sh_m2 : PowerSeries ℚ) d_m2 +
+           linG (sh_p3 : PowerSeries ℚ) d_p3 * linG (sh_m1 : PowerSeries ℚ) d_m1 -
+           linG (sh_p1 : PowerSeries ℚ) d_p1 * linG (sh_m0 : PowerSeries ℚ) d_m0 +
+           2 * (linG (sh_p2 : PowerSeries ℚ) d_p2 * linG (sh_m1 : PowerSeries ℚ) d_m1) -
+           linG (sh_p3 : PowerSeries ℚ) d_p3 * linG (sh_m0 : PowerSeries ℚ) d_m0)) := by
+  unfold wRawPoly
+  rw [hx, hy, hp0, hp1, hp2, hp3, hm0, hm1, hm2]
+  have hp : ∀ c d : ℕ, sh1 + sh2 + c + d = tot →
+      (PowerSeries.X : PowerSeries ℚ) ^ sh1 *
+        ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+          ((PowerSeries.X : PowerSeries ℚ) ^ c * (PowerSeries.X : PowerSeries ℚ) ^ d)) =
+      (PowerSeries.X : PowerSeries ℚ) ^ tot := by
+    intro c d h; rw [← h, pow_add, pow_add, pow_add]; ring
+  calc
+    ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * linG (sh1 : PowerSeries ℚ) d1 *
+      ((PowerSeries.X : PowerSeries ℚ) ^ sh2 * linG (sh2 : PowerSeries ℚ) d2)) * _
+      = (linG (sh1 : PowerSeries ℚ) d1 * linG (sh2 : PowerSeries ℚ) d2) *
+          (((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p0 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m0))) *
+            (linG (sh_p0 : PowerSeries ℚ) d_p0 * linG (sh_m0 : PowerSeries ℚ) d_m0) -
+           ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p1 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m1))) *
+            (linG (sh_p1 : PowerSeries ℚ) d_p1 * linG (sh_m1 : PowerSeries ℚ) d_m1) -
+           ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p2 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m2))) *
+            (linG (sh_p2 : PowerSeries ℚ) d_p2 * linG (sh_m2 : PowerSeries ℚ) d_m2) +
+           ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p3 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m1))) *
+            (linG (sh_p3 : PowerSeries ℚ) d_p3 * linG (sh_m1 : PowerSeries ℚ) d_m1) -
+           ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p1 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m0))) *
+            (linG (sh_p1 : PowerSeries ℚ) d_p1 * linG (sh_m0 : PowerSeries ℚ) d_m0) +
+           2 * (((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p2 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m1))) *
+            (linG (sh_p2 : PowerSeries ℚ) d_p2 * linG (sh_m1 : PowerSeries ℚ) d_m1)) -
+           ((PowerSeries.X : PowerSeries ℚ) ^ sh1 * ((PowerSeries.X : PowerSeries ℚ) ^ sh2 *
+              ((PowerSeries.X : PowerSeries ℚ) ^ sh_p3 * (PowerSeries.X : PowerSeries ℚ) ^ sh_m0))) *
+            (linG (sh_p3 : PowerSeries ℚ) d_p3 * linG (sh_m0 : PowerSeries ℚ) d_m0)) := by
+          ring
+    _ = _ := by
+          rw [hp _ _ ht00, hp _ _ ht11, hp _ _ ht22, hp _ _ ht31, hp _ _ ht10, hp _ _ ht21,
+            hp _ _ ht30]
+          ring
+
+private lemma wTildePoly_fin6_eval :
+    let X : PowerSeries ℚ := PowerSeries.X
+    wTildePoly 0 0 + (4 : ℚ) • wTildePoly 1 0 + (4 : ℚ) • wTildePoly 1 1 +
+      (4 : ℚ) • wTildePoly 2 0 + (8 : ℚ) • wTildePoly 2 1 + (4 : ℚ) • wTildePoly 2 2 =
+    (1 - X) ^ 5 * (1 + X) ^ 3 *
+      (8 - 16 * X - 40 * X ^ 2 + 96 * X ^ 3 + 120 * X ^ 4 - 304 * X ^ 5 - 192 * X ^ 6 +
+        336 * X ^ 7 + 224 * X ^ 8 - 128 * X ^ 9 - 104 * X ^ 10 + 16 * X ^ 11 + 16 * X ^ 12) := by
+  intro X
+  simp only [Algebra.smul_def, map_ofNat]
+  unfold wTildePoly wRawPoly
+  norm_num [rootPairPoly]
+  dsimp [X]
+  ring
+
+private lemma wTildePoly_ray1_eval (u : ℕ) :
+    let X : PowerSeries ℚ := PowerSeries.X
+    (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) 0 =
+      (X ^ 5 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-32 - 16 * X ^ 2 + 16 * X ^ 4)) *
+        ((u ^ 0 : ℕ) : PowerSeries ℚ) * X ^ (3 * u) +
+      (X ^ 5 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-8 - 8 * X ^ 2)) *
+        ((u ^ 1 : ℕ) : PowerSeries ℚ) * X ^ (3 * u) := by
+  intro X
+  rw [Algebra.smul_def, map_ofNat]
+  set a : ℤ := ((3 + u : ℕ) : ℤ)
+  have h1 : wRawPoly a 0 = X ^ (3 * u) *
+      (linG (u : PowerSeries ℚ) 3 * linG ((0 : ℕ) : PowerSeries ℚ) 0 *
+        (linG (u : PowerSeries ℚ) 3 * linG (u : PowerSeries ℚ) 3 -
+         linG (u : PowerSeries ℚ) 4 * linG (u : PowerSeries ℚ) 4 -
+         linG (u : PowerSeries ℚ) 5 * linG (u : PowerSeries ℚ) 5 +
+         linG (u : PowerSeries ℚ) 6 * linG (u : PowerSeries ℚ) 4 -
+         linG (u : PowerSeries ℚ) 4 * linG (u : PowerSeries ℚ) 3 +
+         2 * (linG (u : PowerSeries ℚ) 5 * linG (u : PowerSeries ℚ) 4) -
+         linG (u : PowerSeries ℚ) 6 * linG (u : PowerSeries ℚ) 3)) := by
+    apply wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega)) <;> omega
+  have h2 : wRawPoly (-a) 0 = X ^ (3 * u) *
+      (linG (u : PowerSeries ℚ) 3 * linG ((0 : ℕ) : PowerSeries ℚ) 0 *
+        (linG (u : PowerSeries ℚ) 3 * linG (u : PowerSeries ℚ) 3 -
+         linG (u : PowerSeries ℚ) 2 * linG (u : PowerSeries ℚ) 2 -
+         linG (u : PowerSeries ℚ) 1 * linG (u : PowerSeries ℚ) 1 +
+         linG (u : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 2 -
+         linG (u : PowerSeries ℚ) 2 * linG (u : PowerSeries ℚ) 3 +
+         2 * (linG (u : PowerSeries ℚ) 1 * linG (u : PowerSeries ℚ) 2) -
+         linG (u : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 3)) := by
+    apply wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega)) <;> omega
+  have h3 : wRawPoly 0 a = X ^ (3 * u) *
+      (linG ((0 : ℕ) : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 3 *
+        (linG (u : PowerSeries ℚ) 3 * linG (u : PowerSeries ℚ) 3 -
+         linG (u : PowerSeries ℚ) 4 * linG (u : PowerSeries ℚ) 2 -
+         linG (u : PowerSeries ℚ) 5 * linG (u : PowerSeries ℚ) 1 +
+         linG (u : PowerSeries ℚ) 6 * linG (u : PowerSeries ℚ) 2 -
+         linG (u : PowerSeries ℚ) 4 * linG (u : PowerSeries ℚ) 3 +
+         2 * (linG (u : PowerSeries ℚ) 5 * linG (u : PowerSeries ℚ) 2) -
+         linG (u : PowerSeries ℚ) 6 * linG (u : PowerSeries ℚ) 3)) := by
+    apply wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (by omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega)) <;> omega
+  have h4 : wRawPoly 0 (-a) = X ^ (3 * u) *
+      (linG ((0 : ℕ) : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 3 *
+        (linG (u : PowerSeries ℚ) 3 * linG (u : PowerSeries ℚ) 3 -
+         linG (u : PowerSeries ℚ) 2 * linG (u : PowerSeries ℚ) 4 -
+         linG (u : PowerSeries ℚ) 1 * linG (u : PowerSeries ℚ) 5 +
+         linG (u : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 4 -
+         linG (u : PowerSeries ℚ) 2 * linG (u : PowerSeries ℚ) 3 +
+         2 * (linG (u : PowerSeries ℚ) 1 * linG (u : PowerSeries ℚ) 4) -
+         linG (u : PowerSeries ℚ) 0 * linG (u : PowerSeries ℚ) 3)) := by
+    apply wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (by omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (by dsimp [a]; omega)) <;> omega
+  unfold wTildePoly
+  change (4 : PowerSeries ℚ) *
+    (wRawPoly a 0 + wRawPoly a (-0) + wRawPoly (-a) 0 + wRawPoly (-a) (-0) +
+     wRawPoly 0 a + wRawPoly 0 (-a) + wRawPoly (-0) a + wRawPoly (-0) (-a)) = _
+  simp only [neg_zero, h1, h2, h3, h4, pow_zero, pow_one]
+  unfold linG
+  push_cast
+  dsimp [X]
+  ring
+
+private lemma wTildePoly_ray_diag_offset_eval (u b0 d0 : ℕ) (hb0 : 1 ≤ b0) (hd0 : b0 + d0 = 3) :
+    let X : PowerSeries ℚ := PowerSeries.X
+    wTildePoly ((3 + u : ℕ) : ℤ) ((b0 + u : ℕ) : ℤ) =
+      X ^ (4 * u) *
+        (linG (u : PowerSeries ℚ) 3 * linG (u : PowerSeries ℚ) b0 *
+          ((linG (2 * (u : PowerSeries ℚ)) (3 + b0) * linG 0 d0 -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) * linG 0 (d0 + 1) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) * linG 0 (d0 + 2) +
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 3) * linG 0 (d0 + 1) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) * linG 0 d0 +
+            2 * (linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) * linG 0 (d0 + 1)) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 3) * linG 0 d0) +
+           (linG 0 d0 * linG (2 * (u : PowerSeries ℚ)) (3 + b0) -
+            linG 0 (d0 + 1) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) -
+            linG 0 (d0 + 2) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) +
+            linG 0 (d0 + 3) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) -
+            linG 0 (d0 + 1) * linG (2 * (u : PowerSeries ℚ)) (3 + b0) +
+            2 * (linG 0 (d0 + 2) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1)) -
+            linG 0 (d0 + 3) * linG (2 * (u : PowerSeries ℚ)) (3 + b0)) +
+           (linG 0 d0 * linG (2 * (u : PowerSeries ℚ)) (3 + b0) -
+            linG 0 ((1 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) -
+            linG 0 ((2 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) +
+            linG 0 ((3 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) -
+            linG 0 ((1 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0) +
+            2 * (linG 0 ((2 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1)) -
+            linG 0 ((3 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0)) +
+           (linG (2 * (u : PowerSeries ℚ)) (3 + b0) * linG 0 d0 -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) * linG 0 ((1 - (d0 : ℤ)).natAbs) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) * linG 0 ((2 - (d0 : ℤ)).natAbs) +
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 3) * linG 0 ((1 - (d0 : ℤ)).natAbs) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) * linG 0 d0 +
+            2 * (linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) * linG 0 ((1 - (d0 : ℤ)).natAbs)) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 3) * linG 0 d0)) +
+        linG (u : PowerSeries ℚ) b0 * linG (u : PowerSeries ℚ) 3 *
+          ((linG (2 * (u : PowerSeries ℚ)) (3 + b0) * linG 0 d0 -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) * linG 0 ((1 - (d0 : ℤ)).natAbs) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) * linG 0 ((2 - (d0 : ℤ)).natAbs) +
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 3) * linG 0 ((1 - (d0 : ℤ)).natAbs) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) * linG 0 d0 +
+            2 * (linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) * linG 0 ((1 - (d0 : ℤ)).natAbs)) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 3) * linG 0 d0) +
+           (linG 0 d0 * linG (2 * (u : PowerSeries ℚ)) (3 + b0) -
+            linG 0 ((1 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) -
+            linG 0 ((2 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 2) +
+            linG 0 ((3 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1) -
+            linG 0 ((1 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0) +
+            2 * (linG 0 ((2 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 + 1)) -
+            linG 0 ((3 - (d0 : ℤ)).natAbs) * linG (2 * (u : PowerSeries ℚ)) (3 + b0)) +
+           (linG 0 d0 * linG (2 * (u : PowerSeries ℚ)) (3 + b0) -
+            linG 0 (d0 + 1) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) -
+            linG 0 (d0 + 2) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) +
+            linG 0 (d0 + 3) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) -
+            linG 0 (d0 + 1) * linG (2 * (u : PowerSeries ℚ)) (3 + b0) +
+            2 * (linG 0 (d0 + 2) * linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1)) -
+            linG 0 (d0 + 3) * linG (2 * (u : PowerSeries ℚ)) (3 + b0)) +
+           (linG (2 * (u : PowerSeries ℚ)) (3 + b0) * linG 0 d0 -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) * linG 0 (d0 + 1) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) * linG 0 (d0 + 2) +
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 3) * linG 0 (d0 + 1) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 1) * linG 0 d0 +
+            2 * (linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 2) * linG 0 (d0 + 1)) -
+            linG (2 * (u : PowerSeries ℚ)) (3 + b0 - 3) * linG 0 d0))) := by
+  intro X
+  set a : ℤ := ((3 + u : ℕ) : ℤ)
+  set b : ℤ := ((b0 + u : ℕ) : ℤ)
+  have h2u_cast : ((2 * u : ℕ) : PowerSeries ℚ) = 2 * (u : PowerSeries ℚ) := by
+    push_cast; ring
+  have h0_cast : ((0 : ℕ) : PowerSeries ℚ) = 0 := by simp
+  have h_const : ∀ (z : ℤ) (m : ℕ), z.natAbs = m →
+      rootPairPoly z.natAbs = X ^ 0 * linG ((0 : ℕ) : PowerSeries ℚ) m := by
+    intro z m hm
+    rw [hm, pow_zero, one_mul, h0_cast, rootPairPoly_zero_add]
+  have h1 : wRawPoly a b = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 3) (by dsimp [a, b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 1) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h2 : wRawPoly a (-b) = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := b0) (by dsimp [b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 1) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 2) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h3 : wRawPoly (-a) b = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := b0) (by dsimp [b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (1 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (2 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (3 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h4 : wRawPoly (-a) (-b) = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 3) (by dsimp [a, b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (1 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (2 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h5 : wRawPoly b a = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 3) (by dsimp [a, b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (1 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (2 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h6 : wRawPoly b (-a) = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := 3) (by dsimp [a]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (1 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (2 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (h_const _ (3 - (d0 : ℤ)).natAbs (by dsimp [a, b]; congr 1; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u) (d := 3 + b0 + 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h7 : wRawPoly (-b) a = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := 3) (by dsimp [a]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 1) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 2) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h8 : wRawPoly (-b) (-a) = X ^ (4 * u) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := b0) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := 3) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u) (d := 3 + b0 - 3) (by dsimp [a, b]; omega))
+      (h_const _ d0 (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 1) (by dsimp [a, b]; omega))
+      (h_const _ (d0 + 2) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  unfold wTildePoly
+  change wRawPoly a b + wRawPoly a (-b) + wRawPoly (-a) b + wRawPoly (-a) (-b) +
+    wRawPoly b a + wRawPoly b (-a) + wRawPoly (-b) a + wRawPoly (-b) (-a) = _
+  rw [h1, h2, h3, h4, h5, h6, h7, h8]
+  simp only [h2u_cast, h0_cast]
+  dsimp [X]
+  ring
+
+private lemma wTildePoly_ray234_eval (u : ℕ) :
+    let X : PowerSeries ℚ := PowerSeries.X
+    (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ) +
+      (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ) +
+      (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) =
+    (X ^ 6 * (1 - X) ^ 6 * (1 + X) ^ 4 *
+      (-128 + 544 * X + 128 * X ^ 2 - 1072 * X ^ 3 - 288 * X ^ 4 +
+        720 * X ^ 5 + 256 * X ^ 6 - 160 * X ^ 7 - 64 * X ^ 8)) *
+      ((u ^ 0 : ℕ) : PowerSeries ℚ) * X ^ (4 * u) +
+    (X ^ 6 * (1 - X) ^ 7 * (1 + X) ^ 5 *
+      (-96 + 552 * X + 48 * X ^ 2 - 728 * X ^ 3 - 128 * X ^ 4 + 240 * X ^ 5 + 64 * X ^ 6)) *
+      ((u ^ 1 : ℕ) : PowerSeries ℚ) * X ^ (4 * u) +
+    (X ^ 6 * (1 - X) ^ 8 * (1 + X) ^ 6 *
+      (-16 + 168 * X - 112 * X ^ 3 - 16 * X ^ 4)) *
+      ((u ^ 2 : ℕ) : PowerSeries ℚ) * X ^ (4 * u) +
+    (16 * X ^ 7 * (1 - X) ^ 9 * (1 + X) ^ 7) *
+      ((u ^ 3 : ℕ) : PowerSeries ℚ) * X ^ (4 * u) := by
+  intro X
+  simp only [Algebra.smul_def, map_ofNat]
+  rw [wTildePoly_ray_diag_offset_eval u 3 0 (by omega) (by omega),
+    wTildePoly_ray_diag_offset_eval u 2 1 (by omega) (by omega),
+    wTildePoly_ray_diag_offset_eval u 1 2 (by omega) (by omega)]
+  norm_num [linG]
+  dsimp [X]
+  ring
+
+private lemma wTildePoly_cone_eval (u v : ℕ) :
+    let X : PowerSeries ℚ := PowerSeries.X
+    (8 : ℚ) • wTildePoly ((4 + u + v : ℕ) : ℤ) ((1 + u : ℕ) : ℤ) =
+      (8 * X ^ 9 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-20 + 12 * X ^ 2)) *
+        (((u ^ 0 : ℕ) : PowerSeries ℚ) * ((v ^ 0 : ℕ) : PowerSeries ℚ) *
+          X ^ (4 * u + 3 * v)) +
+      (8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-4)) *
+        (((u ^ 0 : ℕ) : PowerSeries ℚ) * ((v ^ 1 : ℕ) : PowerSeries ℚ) *
+          X ^ (4 * u + 3 * v)) +
+      (8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-14 + 6 * X ^ 2)) *
+        (((u ^ 1 : ℕ) : PowerSeries ℚ) * ((v ^ 0 : ℕ) : PowerSeries ℚ) *
+          X ^ (4 * u + 3 * v)) +
+      (8 * X ^ 9 * (1 - X) ^ 10 * (1 + X) ^ 6 * (-2)) *
+        (((u ^ 1 : ℕ) : PowerSeries ℚ) * ((v ^ 1 : ℕ) : PowerSeries ℚ) *
+          X ^ (4 * u + 3 * v)) +
+      (8 * X ^ 9 * (1 - X) ^ 10 * (1 + X) ^ 6 * (-2)) *
+        (((u ^ 2 : ℕ) : PowerSeries ℚ) * ((v ^ 0 : ℕ) : PowerSeries ℚ) *
+          X ^ (4 * u + 3 * v)) := by
+  intro X
+  rw [Algebra.smul_def, map_ofNat]
+  set a : ℤ := ((4 + u + v : ℕ) : ℤ)
+  set b : ℤ := ((1 + u : ℕ) : ℤ)
+  have h1 : wRawPoly a b = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 7) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 8) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 5) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h2 : wRawPoly a (-b) = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 7) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h3 : wRawPoly (-a) b = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 3) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h4 : wRawPoly (-a) (-b) = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 1) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h5 : wRawPoly b a = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 7) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 8) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 1) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h6 : wRawPoly b (-a) = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_pos (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 1) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := v) (d := 0) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := 2 * u + v) (d := 7) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h7 : wRawPoly (-b) a = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_pos (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 6) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 3) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  have h8 : wRawPoly (-b) (-a) = X ^ (4 * u + 3 * v) * _ :=
+    wRawPoly_eval_linear
+      (rootPairPoly_natAbs_neg (sh := u) (d := 1) (by dsimp [b]; omega))
+      (rootPairPoly_natAbs_neg (sh := u + v) (d := 4) (by dsimp [a]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 5) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_neg (sh := 2 * u + v) (d := 2) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 3) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 4) (by dsimp [a, b]; omega))
+      (rootPairPoly_natAbs_pos (sh := v) (d := 5) (by dsimp [a, b]; omega))
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+  unfold wTildePoly
+  change (8 : PowerSeries ℚ) *
+    (wRawPoly a b + wRawPoly a (-b) + wRawPoly (-a) b + wRawPoly (-a) (-b) +
+     wRawPoly b a + wRawPoly b (-a) + wRawPoly (-b) a + wRawPoly (-b) (-a)) = _
+  rw [h1, h2, h3, h4, h5, h6, h7, h8]
+  norm_num [linG]
+  dsimp [X]
+  ring
+
+/-- 1D power-moment series `M(k, p) = ∑_{u ≥ 0} u^p X^{k u}` in `PowerSeries ℚ`. -/
+private def momentSeries (k p : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n => if 0 < k ∧ k ∣ n then (((n / k) ^ p : ℕ) : ℚ) else 0
+
+private lemma psSumNat_add (Φ₁ Φ₂ : ℕ → PowerSeries ℚ) :
+    psSumNat (fun u => Φ₁ u + Φ₂ u) = psSumNat Φ₁ + psSumNat Φ₂ := by
+  ext n; simp [psSumNat, Finset.sum_add_distrib]
+
+private lemma psSumNat2_add (Ξ₁ Ξ₂ : ℕ × ℕ → PowerSeries ℚ) :
+    psSumNat2 (fun uv => Ξ₁ uv + Ξ₂ uv) = psSumNat2 Ξ₁ + psSumNat2 Ξ₂ := by
+  ext n
+  simp only [psSumNat2, PowerSeries.coeff_mk, map_add]
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro u _
+  rw [← Finset.sum_add_distrib]
+
+private lemma psSumNat_const_mul_moment {k : ℕ} (hk : 1 ≤ k) (p : ℕ) (C : PowerSeries ℚ) :
+    psSumNat (fun u => C * ((u ^ p : ℕ) : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ (k * u)) =
+    C * momentSeries k p := by
+  have hvan : ∀ u n : ℕ, n < u →
+      PowerSeries.coeff n (((u ^ p : ℕ) : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ (k * u)) = 0 := by
+    intro u n hnu
+    have hs : ((u ^ p : ℕ) : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ (k * u) =
+      ((u ^ p : ℕ) : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ (k * u)) := by
+      rw [Algebra.smul_def, map_natCast]
+    rw [hs, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow]
+    have hne : n ≠ k * u := by
+      have : u ≤ k * u := Nat.le_mul_of_pos_left u hk
+      omega
+    simp [hne]
+  have hbase : psSumNat (fun u => ((u ^ p : ℕ) : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ (k * u)) = momentSeries k p := by
+    ext n
+    simp only [psSumNat, momentSeries, PowerSeries.coeff_mk]
+    have hk_pos : 0 < k := by omega
+    have hterm : ∀ u : ℕ,
+        PowerSeries.coeff n (((u ^ p : ℕ) : PowerSeries ℚ) *
+          (PowerSeries.X : PowerSeries ℚ) ^ (k * u)) =
+        if n = k * u then (((u ^ p : ℕ) : ℚ)) else 0 := by
+      intro u
+      have hs : ((u ^ p : ℕ) : PowerSeries ℚ) *
+          (PowerSeries.X : PowerSeries ℚ) ^ (k * u) =
+        ((u ^ p : ℕ) : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ (k * u)) := by
+        rw [Algebra.smul_def, map_natCast]
+      rw [hs, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow, smul_eq_mul]
+      split_ifs <;> ring
+    simp_rw [hterm]
+    by_cases hdvd : k ∣ n
+    · have hu_in : n / k ∈ Finset.range (n + 1) := by
+        rw [Finset.mem_range]; exact Nat.lt_succ_of_le (Nat.div_le_self n k)
+      rw [Finset.sum_eq_single (n / k)]
+      · have hmul : k * (n / k) = n := Nat.mul_div_cancel' hdvd
+        simp only [hk_pos, hdvd, and_self, hmul, ↓reduceIte]
+      · intro u _ hne
+        have hne_mul : n ≠ k * u := by
+          intro h; apply hne; rw [h, Nat.mul_div_right u hk_pos]
+        simp [hne_mul]
+      · intro hnot; exact False.elim (hnot hu_in)
+    · simp only [hk_pos, hdvd, and_false, ↓reduceIte]
+      apply Finset.sum_eq_zero
+      intro u _
+      have hne_mul : n ≠ k * u := fun h => hdvd ⟨u, h⟩
+      simp [hne_mul]
+  have hassoc : (fun u => C * ((u ^ p : ℕ) : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ (k * u)) =
+    (fun u => C * (((u ^ p : ℕ) : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ (k * u))) := by
+    funext u; ring
+  rw [hassoc, ← mul_psSumNat C hvan, hbase]
+
+private lemma psSumNat2_const_mul_moment (p q : ℕ) (C : PowerSeries ℚ) :
+    psSumNat2 (fun uv => C *
+      (((uv.1 ^ p : ℕ) : PowerSeries ℚ) *
+        ((uv.2 ^ q : ℕ) : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ (4 * uv.1 + 3 * uv.2))) =
+    C * (momentSeries 4 p * momentSeries 3 q) := by
+  have hvan : ∀ u v n : ℕ, (n < u ∨ n < v) →
+      PowerSeries.coeff n
+        (((u ^ p : ℕ) : PowerSeries ℚ) *
+          ((v ^ q : ℕ) : PowerSeries ℚ) *
+          (PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) = 0 := by
+    intro u v n h
+    have hs : (((u ^ p : ℕ) : PowerSeries ℚ) *
+        ((v ^ q : ℕ) : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) =
+      (((u ^ p * v ^ q : ℕ) : ℚ)) •
+        ((PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) := by
+      rw [Algebra.smul_def, map_natCast]; push_cast; ring
+    rw [hs, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow]
+    have hne : n ≠ 4 * u + 3 * v := by omega
+    simp [hne]
+  rw [← mul_psSumNat2 C hvan]
+  congr 1
+  ext n
+  conv_lhs => simp only [psSumNat2, PowerSeries.coeff_mk]
+  conv_rhs => rw [PowerSeries.coeff_mul]; simp only [momentSeries, PowerSeries.coeff_mk]
+  have hterm : ∀ u v : ℕ,
+      PowerSeries.coeff n
+        (((u ^ p : ℕ) : PowerSeries ℚ) *
+          ((v ^ q : ℕ) : PowerSeries ℚ) *
+          (PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) =
+      if n = 4 * u + 3 * v then ((((u ^ p : ℕ) : ℚ)) * (((v ^ q : ℕ) : ℚ))) else 0 := by
+    intro u v
+    have hs : (((u ^ p : ℕ) : PowerSeries ℚ) *
+        ((v ^ q : ℕ) : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) =
+      ((((u ^ p : ℕ) : ℚ) * ((v ^ q : ℕ) : ℚ))) •
+        ((PowerSeries.X : PowerSeries ℚ) ^ (4 * u + 3 * v)) := by
+      rw [Algebra.smul_def, map_mul, map_natCast, map_natCast]
+    rw [hs, PowerSeries.coeff_smul, PowerSeries.coeff_X_pow, smul_eq_mul]
+    split_ifs <;> ring
+  simp_rw [hterm]
+  rw [← Finset.sum_product']
+  let S_lhs := (Finset.range (n + 1) ×ˢ Finset.range (n + 1)).filter
+    (fun uv => n = 4 * uv.1 + 3 * uv.2)
+  let S_rhs := (Finset.antidiagonal n).filter (fun ij => 4 ∣ ij.1 ∧ 3 ∣ ij.2)
+  rw [← Finset.sum_subset (Finset.filter_subset _ _ : S_lhs ⊆ _)]
+  · symm
+    rw [← Finset.sum_subset (Finset.filter_subset _ _ : S_rhs ⊆ _)]
+    · refine Finset.sum_bij (fun ij _ => (ij.1 / 4, ij.2 / 3)) ?_ ?_ ?_ ?_
+      · intro ij hij
+        simp only [Finset.mem_filter, Finset.mem_antidiagonal] at hij
+        rcases hij with ⟨hsum, ⟨u, hu⟩, ⟨v, hv⟩⟩
+        simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
+        omega
+      · intro ij1 hij1 ij2 hij2 heq
+        simp only [Finset.mem_filter] at hij1 hij2
+        rcases hij1.2 with ⟨⟨u1, hu1⟩, ⟨v1, hv1⟩⟩
+        rcases hij2.2 with ⟨⟨u2, hu2⟩, ⟨v2, hv2⟩⟩
+        simp only [Prod.mk.injEq] at heq
+        ext <;> omega
+      · intro uv huv
+        simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at huv
+        refine ⟨(4 * uv.1, 3 * uv.2), ?_, ?_⟩
+        · simp only [Finset.mem_filter, Finset.mem_antidiagonal]
+          exact ⟨huv.2.symm, ⟨uv.1, rfl⟩, ⟨uv.2, rfl⟩⟩
+        · rcases uv with ⟨u, v⟩
+          ext <;> dsimp <;> omega
+      · intro ij hij
+        simp only [Finset.mem_filter, Finset.mem_antidiagonal] at hij
+        have heq_n : n = 4 * (ij.1 / 4) + 3 * (ij.2 / 3) := by
+          rw [Nat.mul_div_cancel' hij.2.1, Nat.mul_div_cancel' hij.2.2, hij.1]
+        simp [hij.2.1, hij.2.2, heq_n]
+    · intro ij hij_in hnot
+      simp only [Finset.mem_filter] at hnot
+      by_cases h4 : 4 ∣ ij.1
+      · have h3 : ¬ (3 ∣ ij.2) := fun h3 => hnot ⟨hij_in, h4, h3⟩
+        simp [h4, h3]
+      · simp [h4]
+  · intro uv huv_in hnot
+    simp only [Finset.mem_filter] at hnot
+    have hne : n ≠ 4 * uv.1 + 3 * uv.2 := fun h => hnot ⟨huv_in, h⟩
+    simp [hne]
+
+private lemma one_sub_X_pow_mul_momentSeries_zero {k : ℕ} (hk : 1 ≤ k) :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) * momentSeries k 0 = 1 := by
+  ext n
+  rw [sub_mul, one_mul, map_sub, coeff_shift_mul k n (momentSeries k 0), PowerSeries.coeff_one]
+  simp only [momentSeries, PowerSeries.coeff_mk, pow_zero, Nat.cast_one]
+  have hk_pos : 0 < k := by omega
+  by_cases hn0 : n = 0
+  · subst hn0
+    have hnot : ¬ (k ≤ 0) := by omega
+    simp [hk_pos, hnot]
+  · simp only [hn0, ↓reduceIte]
+    by_cases hle : k ≤ n
+    · simp only [hle, hk_pos, true_and, ↓reduceIte]
+      have hdvd_iff : k ∣ n ↔ k ∣ (n - k) := by
+        constructor
+        · rintro ⟨m, rfl⟩
+          exact ⟨m - 1, by rw [Nat.mul_sub_left_distrib, mul_one]⟩
+        · intro h
+          have heq : n = (n - k) + k := by omega
+          rw [heq]; exact dvd_add h (dvd_refl k)
+      by_cases hd : k ∣ n
+      · simp [hd, hdvd_iff.mp hd]
+      · simp [hd, mt hdvd_iff.mpr hd]
+    · simp only [hle, hk_pos, true_and, ↓reduceIte, sub_zero]
+      have hnd : ¬ (k ∣ n) :=
+        fun h => hle (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) h)
+      simp [hnd]
+
+private lemma xDeriv_momentSeries {k : ℕ} (hk : 1 ≤ k) (p : ℕ) :
+    xDeriv (momentSeries k p) = (k : PowerSeries ℚ) * momentSeries k (p + 1) := by
+  ext n
+  have hs : (k : PowerSeries ℚ) * momentSeries k (p + 1) =
+      (k : ℚ) • momentSeries k (p + 1) := by rw [Algebra.smul_def, map_natCast]
+  rw [hs, PowerSeries.coeff_smul, smul_eq_mul]
+  simp only [xDeriv, momentSeries, PowerSeries.coeff_mk]
+  have hk_pos : 0 < k := by omega
+  by_cases hd : k ∣ n
+  · obtain ⟨q, rfl⟩ := hd
+    have hdiv : (k * q) / k = q := Nat.mul_div_right q hk_pos
+    simp only [hk_pos, dvd_mul_right, and_self, ↓reduceIte, hdiv, pow_succ]
+    push_cast; ring
+  · simp [hk_pos, hd]
+
+private lemma xDeriv_X_pow_Q (m : ℕ) :
+    xDeriv ((PowerSeries.X : PowerSeries ℚ) ^ m) =
+      (m : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ m := by
+  ext n
+  have hs : (m : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ m =
+      (m : ℚ) • ((PowerSeries.X : PowerSeries ℚ) ^ m) := by rw [Algebra.smul_def, map_natCast]
+  rw [hs, PowerSeries.coeff_smul, smul_eq_mul]
+  simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+  by_cases h : n = m
+  · subst h; simp
+  · simp [h]
+
+private lemma xDeriv_one_sub_X_pow (k : ℕ) :
+    xDeriv (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) =
+      -(k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k := by
+  ext n
+  have hs : -(k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k =
+      (-(k : ℚ)) • ((PowerSeries.X : PowerSeries ℚ) ^ k) := by
+    rw [Algebra.smul_def, map_neg, map_natCast]
+  rw [hs, PowerSeries.coeff_smul, smul_eq_mul]
+  simp only [xDeriv, PowerSeries.coeff_mk, map_sub, PowerSeries.coeff_one,
+    PowerSeries.coeff_X_pow]
+  by_cases h0 : n = 0
+  · subst h0
+    by_cases hk0 : 0 = k
+    · subst hk0; simp
+    · simp [hk0]
+  · by_cases hk : n = k
+    · subst hk; simp [h0]
+    · simp [h0, hk]
+
+private lemma one_sub_X_pow_sq_mul_momentSeries_one {k : ℕ} (hk : 1 ≤ k) :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 =
+      (PowerSeries.X : PowerSeries ℚ) ^ k := by
+  have h0 := congrArg xDeriv (one_sub_X_pow_mul_momentSeries_zero hk)
+  have hd1 : xDeriv (1 : PowerSeries ℚ) = 0 := by
+    ext n; simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    by_cases h : n = 0 <;> simp [h]
+  rw [xDeriv_mul, xDeriv_one_sub_X_pow, xDeriv_momentSeries hk 0, hd1] at h0
+  have hmul :
+      (k : PowerSeries ℚ) *
+        ((1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+          (PowerSeries.X : PowerSeries ℚ) ^ k) = 0 := by
+    calc
+      (k : PowerSeries ℚ) *
+          ((1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+            (PowerSeries.X : PowerSeries ℚ) ^ k)
+        = (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) *
+            (-(k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k * momentSeries k 0 +
+             (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) *
+               ((k : PowerSeries ℚ) * momentSeries k 1)) +
+          (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k *
+            ((1 - (PowerSeries.X : PowerSeries ℚ) ^ k) * momentSeries k 0 - 1) := by ring
+      _ = 0 := by rw [h0, one_sub_X_pow_mul_momentSeries_zero hk, sub_self, mul_zero, mul_zero, add_zero]
+  have hk_inv : algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ) = 1 := by
+    rw [← map_natCast (algebraMap ℚ (PowerSeries ℚ)) k, ← map_mul,
+      inv_mul_cancel₀ (by positivity : (k : ℚ) ≠ 0), map_one]
+  have hdiff0 : (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+      (PowerSeries.X : PowerSeries ℚ) ^ k = 0 := by
+    calc
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+          (PowerSeries.X : PowerSeries ℚ) ^ k
+        = (algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ)) *
+            ((1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+              (PowerSeries.X : PowerSeries ℚ) ^ k) := by rw [hk_inv, one_mul]
+      _ = algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) *
+            ((k : PowerSeries ℚ) *
+              ((1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 * momentSeries k 1 -
+                (PowerSeries.X : PowerSeries ℚ) ^ k)) := by ring
+      _ = 0 := by rw [hmul, mul_zero]
+  exact sub_eq_zero.mp hdiff0
+
+private lemma one_sub_X_pow_cube_mul_momentSeries_two {k : ℕ} (hk : 1 ≤ k) :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 3 * momentSeries k 2 =
+      (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k) := by
+  set U : PowerSeries ℚ := 1 - (PowerSeries.X : PowerSeries ℚ) ^ k
+  have h1 := congrArg xDeriv (one_sub_X_pow_sq_mul_momentSeries_one hk)
+  have hUsq : xDeriv (U ^ 2) = -2 * (k : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ k * U := by
+    have : U ^ 2 = U * U := sq U
+    rw [this, xDeriv_mul, xDeriv_one_sub_X_pow]
+    ring
+  rw [xDeriv_mul, hUsq, xDeriv_momentSeries hk 1, xDeriv_X_pow_Q k] at h1
+  have hmul :
+      (k : PowerSeries ℚ) *
+        (U ^ 3 * momentSeries k 2 -
+          (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k)) = 0 := by
+    calc
+      (k : PowerSeries ℚ) *
+          (U ^ 3 * momentSeries k 2 -
+            (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k))
+        = U * (-2 * (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k * U *
+              momentSeries k 1 + U ^ 2 * ((k : PowerSeries ℚ) * momentSeries k 2) -
+              (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k) +
+          2 * (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k *
+            (U ^ 2 * momentSeries k 1 - (PowerSeries.X : PowerSeries ℚ) ^ k) := by
+            dsimp [U]; ring
+      _ = 0 := by
+            rw [sub_eq_zero.mpr h1, one_sub_X_pow_sq_mul_momentSeries_one hk,
+              sub_self, mul_zero, mul_zero, add_zero]
+  have hk_inv : algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ) = 1 := by
+    rw [← map_natCast (algebraMap ℚ (PowerSeries ℚ)) k, ← map_mul,
+      inv_mul_cancel₀ (by positivity : (k : ℚ) ≠ 0), map_one]
+  apply sub_eq_zero.mp
+  calc
+    U ^ 3 * momentSeries k 2 -
+        (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k)
+      = (algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ)) *
+          (U ^ 3 * momentSeries k 2 -
+            (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k)) := by
+          rw [hk_inv, one_mul]
+    _ = algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) *
+          ((k : PowerSeries ℚ) *
+            (U ^ 3 * momentSeries k 2 -
+              (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k))) := by
+          ring
+    _ = 0 := by rw [hmul, mul_zero]
+
+private lemma one_sub_X_pow_four_mul_momentSeries_three {k : ℕ} (hk : 1 ≤ k) :
+    (1 - (PowerSeries.X : PowerSeries ℚ) ^ k) ^ 4 * momentSeries k 3 =
+      (PowerSeries.X : PowerSeries ℚ) ^ k *
+        (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+          (PowerSeries.X : PowerSeries ℚ) ^ (2 * k)) := by
+  set U : PowerSeries ℚ := 1 - (PowerSeries.X : PowerSeries ℚ) ^ k
+  have h2 := congrArg xDeriv (one_sub_X_pow_cube_mul_momentSeries_two hk)
+  have hU3 : xDeriv (U ^ 3) = -3 * (k : PowerSeries ℚ) *
+      (PowerSeries.X : PowerSeries ℚ) ^ k * U ^ 2 := by
+    have hU2 : xDeriv (U ^ 2) = -2 * (k : PowerSeries ℚ) *
+        (PowerSeries.X : PowerSeries ℚ) ^ k * U := by
+      rw [sq U, xDeriv_mul, xDeriv_one_sub_X_pow]; ring
+    have : U ^ 3 = U ^ 2 * U := by ring
+    rw [this, xDeriv_mul, hU2, xDeriv_one_sub_X_pow]; ring
+  have hrhs_d : xDeriv ((PowerSeries.X : PowerSeries ℚ) ^ k *
+      (1 + (PowerSeries.X : PowerSeries ℚ) ^ k)) =
+      (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k *
+        (1 + 2 * (PowerSeries.X : PowerSeries ℚ) ^ k) := by
+    have hexp : (PowerSeries.X : PowerSeries ℚ) ^ k *
+        (1 + (PowerSeries.X : PowerSeries ℚ) ^ k) =
+      (PowerSeries.X : PowerSeries ℚ) ^ k + (PowerSeries.X : PowerSeries ℚ) ^ (2 * k) := by
+      rw [two_mul, pow_add]; ring
+    have hlin : ∀ A B : PowerSeries ℚ, xDeriv (A + B) = xDeriv A + xDeriv B := by
+      intro A B; ext n; simp [xDeriv, mul_add]
+    rw [hexp, hlin, xDeriv_X_pow_Q k, xDeriv_X_pow_Q (2 * k), two_mul, pow_add]
+    push_cast; ring
+  rw [xDeriv_mul, hU3, xDeriv_momentSeries hk 2, hrhs_d] at h2
+  have h2k : (PowerSeries.X : PowerSeries ℚ) ^ (2 * k) =
+      ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2 := by
+    rw [two_mul, pow_add, sq]
+  rw [h2k]
+  have hmul :
+      (k : PowerSeries ℚ) *
+        (U ^ 4 * momentSeries k 3 -
+          (PowerSeries.X : PowerSeries ℚ) ^ k *
+            (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+              ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2)) = 0 := by
+    calc
+      (k : PowerSeries ℚ) *
+          (U ^ 4 * momentSeries k 3 -
+            (PowerSeries.X : PowerSeries ℚ) ^ k *
+              (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+                ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2))
+        = U * (-3 * (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k * U ^ 2 *
+              momentSeries k 2 + U ^ 3 * ((k : PowerSeries ℚ) * momentSeries k 3) -
+              (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k *
+                (1 + 2 * (PowerSeries.X : PowerSeries ℚ) ^ k)) +
+          3 * (k : PowerSeries ℚ) * (PowerSeries.X : PowerSeries ℚ) ^ k *
+            (U ^ 3 * momentSeries k 2 -
+              (PowerSeries.X : PowerSeries ℚ) ^ k * (1 + (PowerSeries.X : PowerSeries ℚ) ^ k)) := by
+            dsimp [U]; ring
+      _ = 0 := by
+            rw [sub_eq_zero.mpr h2, one_sub_X_pow_cube_mul_momentSeries_two hk,
+              sub_self, mul_zero, mul_zero, add_zero]
+  have hk_inv : algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ) = 1 := by
+    rw [← map_natCast (algebraMap ℚ (PowerSeries ℚ)) k, ← map_mul,
+      inv_mul_cancel₀ (by positivity : (k : ℚ) ≠ 0), map_one]
+  apply sub_eq_zero.mp
+  calc
+    U ^ 4 * momentSeries k 3 -
+        (PowerSeries.X : PowerSeries ℚ) ^ k *
+          (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+            ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2)
+      = (algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) * (k : PowerSeries ℚ)) *
+          (U ^ 4 * momentSeries k 3 -
+            (PowerSeries.X : PowerSeries ℚ) ^ k *
+              (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+                ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2)) := by
+          rw [hk_inv, one_mul]
+    _ = algebraMap ℚ (PowerSeries ℚ) ((k : ℚ)⁻¹) *
+          ((k : PowerSeries ℚ) *
+            (U ^ 4 * momentSeries k 3 -
+              (PowerSeries.X : PowerSeries ℚ) ^ k *
+                (1 + 4 * (PowerSeries.X : PowerSeries ℚ) ^ k +
+                  ((PowerSeries.X : PowerSeries ℚ) ^ k) ^ 2))) := by
+          ring
+    _ = 0 := by rw [hmul, mul_zero]
+
+/-- **Theorem 6B (14th-Degree Gorenstein Palindromic Rational Generating Function `H_2(t)`)**:
+In `ℚ⟦t⟧`, the centralizer-weighted `N = 2` generating series `H2Series` of Question 2.1 satisfies
+`((1 - t²)³ (1 - t³)² (1 - t⁴)⁴ (1 - t⁶)) · H_2(t) =`
+`  1 - 2t³ + 2t⁴ + 3t⁶ - 2t⁷ + 3t⁸ + 2t¹⁰ - 2t¹¹ + t¹⁴`. -/
+theorem question_2_1_N2_rational_gf :
+    ((1 - (PowerSeries.X : PowerSeries ℚ) ^ 2) ^ 3 *
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 3) ^ 2 *
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 4) ^ 4 *
+      (1 - (PowerSeries.X : PowerSeries ℚ) ^ 6)) * H2Series =
+    1 - 2 * (PowerSeries.X : PowerSeries ℚ) ^ 3 +
+      2 * (PowerSeries.X : PowerSeries ℚ) ^ 4 +
+      3 * (PowerSeries.X : PowerSeries ℚ) ^ 6 -
+      2 * (PowerSeries.X : PowerSeries ℚ) ^ 7 +
+      3 * (PowerSeries.X : PowerSeries ℚ) ^ 8 +
+      2 * (PowerSeries.X : PowerSeries ℚ) ^ 10 -
+      2 * (PowerSeries.X : PowerSeries ℚ) ^ 11 +
+      (PowerSeries.X : PowerSeries ℚ) ^ 14 := by
+  let X : PowerSeries ℚ := PowerSeries.X
+  let D2 : PowerSeries ℚ :=
+    (1 - X ^ 2) ^ 3 * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 4 * (1 - X ^ 6)
+  let N2 : PowerSeries ℚ :=
+    1 - 2 * X ^ 3 + 2 * X ^ 4 + 3 * X ^ 6 - 2 * X ^ 7 +
+      3 * X ^ 8 + 2 * X ^ 10 - 2 * X ^ 11 + X ^ 14
+  let U : PowerSeries ℚ := (1 - X) ^ 4 * (1 - X ^ 2) ^ 8
+  change D2 * H2Series = N2
+  have hU0 : PowerSeries.coeff 0 U = 1 := by
+    dsimp [U, X]
+    simp [map_mul, map_pow, map_sub]
+  apply powerSeries_cancel_left_of_coeff_zero_one hU0
+  suffices h8 : (8 : PowerSeries ℚ) * (U * (D2 * H2Series)) = (8 : PowerSeries ℚ) * (U * N2) by
+    have hinv8 : algebraMap ℚ (PowerSeries ℚ) (8⁻¹ : ℚ) * (8 : PowerSeries ℚ) = 1 := by
+      rw [← map_ofNat (algebraMap ℚ (PowerSeries ℚ)) 8, ← map_mul]
+      norm_num
+    calc
+      U * (D2 * H2Series) = (algebraMap ℚ (PowerSeries ℚ) (8⁻¹ : ℚ) * (8 : PowerSeries ℚ)) *
+          (U * (D2 * H2Series)) := by rw [hinv8, one_mul]
+      _ = algebraMap ℚ (PowerSeries ℚ) (8⁻¹ : ℚ) *
+          ((8 : PowerSeries ℚ) * (U * (D2 * H2Series))) := by ring
+      _ = algebraMap ℚ (PowerSeries ℚ) (8⁻¹ : ℚ) * ((8 : PowerSeries ℚ) * (U * N2)) := by rw [h8]
+      _ = (algebraMap ℚ (PowerSeries ℚ) (8⁻¹ : ℚ) * (8 : PowerSeries ℚ)) * (U * N2) := by ring
+      _ = U * N2 := by rw [hinv8, one_mul]
+  have hUD2 :
+      (8 : PowerSeries ℚ) * (U * (D2 * H2Series)) =
+        (1 + X ^ 2 + X ^ 4) * ((1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 4 *
+          ((1 - X ^ 2) ^ 12 * ((8 : PowerSeries ℚ) * (1 - X) ^ 4 * H2Series))) := by
+    dsimp [U, D2]
+    ring
+  rw [hUD2, eight_mul_one_sub_X_pow_four_mul_H2Series, one_sub_X_sq_pow12_mul_J2Series,
+    psSumInt2_wTildePoly_eq_wedge]
+  have hray1 :
+      (4 : ℚ) • psSumNat (fun u => wTildePoly ((3 + u : ℕ) : ℤ) 0) =
+        (X ^ 5 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-32 - 16 * X ^ 2 + 16 * X ^ 4)) * momentSeries 3 0 +
+        (X ^ 5 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-8 - 8 * X ^ 2)) * momentSeries 3 1 := by
+    have hsm : (4 : ℚ) • psSumNat (fun u => wTildePoly ((3 + u : ℕ) : ℤ) 0) =
+        psSumNat (fun u => (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) 0) := by
+      ext n; simp [psSumNat, Finset.mul_sum]
+    rw [hsm, show (fun u => (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) 0) = _ from
+      funext wTildePoly_ray1_eval, psSumNat_add,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 3) 0,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 3) 1]
+  have hray234 :
+      psSumNat (fun u =>
+        (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) =
+      (X ^ 6 * (1 - X) ^ 6 * (1 + X) ^ 4 *
+        (-128 + 544 * X + 128 * X ^ 2 - 1072 * X ^ 3 - 288 * X ^ 4 +
+          720 * X ^ 5 + 256 * X ^ 6 - 160 * X ^ 7 - 64 * X ^ 8)) * momentSeries 4 0 +
+      (X ^ 6 * (1 - X) ^ 7 * (1 + X) ^ 5 *
+        (-96 + 552 * X + 48 * X ^ 2 - 728 * X ^ 3 - 128 * X ^ 4 + 240 * X ^ 5 + 64 * X ^ 6)) *
+        momentSeries 4 1 +
+      (X ^ 6 * (1 - X) ^ 8 * (1 + X) ^ 6 *
+        (-16 + 168 * X - 112 * X ^ 3 - 16 * X ^ 4)) * momentSeries 4 2 +
+      (16 * X ^ 7 * (1 - X) ^ 9 * (1 + X) ^ 7) * momentSeries 4 3 := by
+    rw [show (fun u =>
+        (4 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((3 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((2 + u : ℕ) : ℤ) +
+        (8 : ℚ) • wTildePoly ((3 + u : ℕ) : ℤ) ((1 + u : ℕ) : ℤ)) = _ from
+      funext wTildePoly_ray234_eval,
+      psSumNat_add, psSumNat_add, psSumNat_add,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 4) 0,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 4) 1,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 4) 2,
+      psSumNat_const_mul_moment (by omega : 1 ≤ 4) 3]
+  have hcone :
+      (8 : ℚ) • psSumNat2 (fun uv =>
+        wTildePoly ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) =
+      (8 * X ^ 9 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-20 + 12 * X ^ 2)) *
+        (momentSeries 4 0 * momentSeries 3 0) +
+      (8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-4)) *
+        (momentSeries 4 0 * momentSeries 3 1) +
+      (8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-14 + 6 * X ^ 2)) *
+        (momentSeries 4 1 * momentSeries 3 0) +
+      (8 * X ^ 9 * (1 - X) ^ 10 * (1 + X) ^ 6 * (-2)) *
+        (momentSeries 4 1 * momentSeries 3 1) +
+      (8 * X ^ 9 * (1 - X) ^ 10 * (1 + X) ^ 6 * (-2)) *
+        (momentSeries 4 2 * momentSeries 3 0) := by
+    have hsm : (8 : ℚ) • psSumNat2 (fun uv =>
+        wTildePoly ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) =
+      psSumNat2 (fun uv =>
+        (8 : ℚ) • wTildePoly ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) := by
+      ext n; simp [psSumNat2, Finset.mul_sum]
+    rw [hsm, show (fun uv : ℕ × ℕ =>
+        (8 : ℚ) • wTildePoly ((4 + uv.1 + uv.2 : ℕ) : ℤ) ((1 + uv.1 : ℕ) : ℤ)) = _ from
+      funext (fun uv => wTildePoly_cone_eval uv.1 uv.2),
+      psSumNat2_add, psSumNat2_add, psSumNat2_add, psSumNat2_add,
+      psSumNat2_const_mul_moment 0 0, psSumNat2_const_mul_moment 0 1,
+      psSumNat2_const_mul_moment 1 0, psSumNat2_const_mul_moment 1 1,
+      psSumNat2_const_mul_moment 2 0]
+  rw [wTildePoly_fin6_eval, hray1, hray234, hcone]
+  have hm30 : (1 - X ^ 3) ^ 2 * momentSeries 3 0 = 1 - X ^ 3 := by
+    calc
+      (1 - X ^ 3) ^ 2 * momentSeries 3 0
+        = (1 - X ^ 3) * ((1 - X ^ 3) * momentSeries 3 0) := by ring
+      _ = (1 - X ^ 3) * 1 := by rw [one_sub_X_pow_mul_momentSeries_zero (by omega : 1 ≤ 3)]
+      _ = 1 - X ^ 3 := mul_one _
+  have hm31 : (1 - X ^ 3) ^ 2 * momentSeries 3 1 = X ^ 3 :=
+    one_sub_X_pow_sq_mul_momentSeries_one (by omega : 1 ≤ 3)
+  have hm40 : (1 - X ^ 4) ^ 4 * momentSeries 4 0 = (1 - X ^ 4) ^ 3 := by
+    calc
+      (1 - X ^ 4) ^ 4 * momentSeries 4 0
+        = (1 - X ^ 4) ^ 3 * ((1 - X ^ 4) * momentSeries 4 0) := by ring
+      _ = (1 - X ^ 4) ^ 3 * 1 := by rw [one_sub_X_pow_mul_momentSeries_zero (by omega : 1 ≤ 4)]
+      _ = (1 - X ^ 4) ^ 3 := mul_one _
+  have hm41 : (1 - X ^ 4) ^ 4 * momentSeries 4 1 = X ^ 4 * (1 - X ^ 4) ^ 2 := by
+    calc
+      (1 - X ^ 4) ^ 4 * momentSeries 4 1
+        = (1 - X ^ 4) ^ 2 * ((1 - X ^ 4) ^ 2 * momentSeries 4 1) := by ring
+      _ = (1 - X ^ 4) ^ 2 * X ^ 4 := by
+          rw [one_sub_X_pow_sq_mul_momentSeries_one (by omega : 1 ≤ 4)]
+      _ = X ^ 4 * (1 - X ^ 4) ^ 2 := by ring
+  have hm42 : (1 - X ^ 4) ^ 4 * momentSeries 4 2 = X ^ 4 * (1 + X ^ 4) * (1 - X ^ 4) := by
+    calc
+      (1 - X ^ 4) ^ 4 * momentSeries 4 2
+        = (1 - X ^ 4) * ((1 - X ^ 4) ^ 3 * momentSeries 4 2) := by ring
+      _ = (1 - X ^ 4) * (X ^ 4 * (1 + X ^ 4)) := by
+          rw [one_sub_X_pow_cube_mul_momentSeries_two (by omega : 1 ≤ 4)]
+      _ = X ^ 4 * (1 + X ^ 4) * (1 - X ^ 4) := by ring
+  have hm43 : (1 - X ^ 4) ^ 4 * momentSeries 4 3 = X ^ 4 * (1 + 4 * X ^ 4 + X ^ 8) := by
+    simpa [X] using one_sub_X_pow_four_mul_momentSeries_three (by omega : 1 ≤ 4)
+  set F6 : PowerSeries ℚ :=
+    (1 - X) ^ 5 * (1 + X) ^ 3 *
+      (8 - 16 * X - 40 * X ^ 2 + 96 * X ^ 3 + 120 * X ^ 4 - 304 * X ^ 5 - 192 * X ^ 6 +
+        336 * X ^ 7 + 224 * X ^ 8 - 128 * X ^ 9 - 104 * X ^ 10 + 16 * X ^ 11 + 16 * X ^ 12)
+  set R10 : PowerSeries ℚ := X ^ 5 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-32 - 16 * X ^ 2 + 16 * X ^ 4)
+  set R11 : PowerSeries ℚ := X ^ 5 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-8 - 8 * X ^ 2)
+  set R40 : PowerSeries ℚ :=
+    X ^ 6 * (1 - X) ^ 6 * (1 + X) ^ 4 *
+      (-128 + 544 * X + 128 * X ^ 2 - 1072 * X ^ 3 - 288 * X ^ 4 +
+        720 * X ^ 5 + 256 * X ^ 6 - 160 * X ^ 7 - 64 * X ^ 8)
+  set R41 : PowerSeries ℚ :=
+    X ^ 6 * (1 - X) ^ 7 * (1 + X) ^ 5 *
+      (-96 + 552 * X + 48 * X ^ 2 - 728 * X ^ 3 - 128 * X ^ 4 + 240 * X ^ 5 + 64 * X ^ 6)
+  set R42 : PowerSeries ℚ :=
+    X ^ 6 * (1 - X) ^ 8 * (1 + X) ^ 6 * (-16 + 168 * X - 112 * X ^ 3 - 16 * X ^ 4)
+  set R43 : PowerSeries ℚ := 16 * X ^ 7 * (1 - X) ^ 9 * (1 + X) ^ 7
+  set C00 : PowerSeries ℚ := 8 * X ^ 9 * (1 - X) ^ 8 * (1 + X) ^ 4 * (-20 + 12 * X ^ 2)
+  set C01 : PowerSeries ℚ := 8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-4)
+  set C10 : PowerSeries ℚ := 8 * X ^ 9 * (1 - X) ^ 9 * (1 + X) ^ 5 * (-14 + 6 * X ^ 2)
+  set C11 : PowerSeries ℚ := 8 * X ^ 9 * (1 - X) ^ 10 * (1 + X) ^ 6 * (-2)
+  have hclear_all :
+      (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 4 *
+        (F6 + (R10 * momentSeries 3 0 + R11 * momentSeries 3 1) +
+          (R40 * momentSeries 4 0 + R41 * momentSeries 4 1 +
+            R42 * momentSeries 4 2 + R43 * momentSeries 4 3) +
+          (C00 * (momentSeries 4 0 * momentSeries 3 0) +
+           C01 * (momentSeries 4 0 * momentSeries 3 1) +
+           C10 * (momentSeries 4 1 * momentSeries 3 0) +
+           C11 * (momentSeries 4 1 * momentSeries 3 1) +
+           C11 * (momentSeries 4 2 * momentSeries 3 0))) =
+      (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 4 * F6 +
+      (1 - X ^ 4) ^ 4 * (R10 * ((1 - X ^ 3) ^ 2 * momentSeries 3 0) +
+        R11 * ((1 - X ^ 3) ^ 2 * momentSeries 3 1)) +
+      (1 - X ^ 3) ^ 2 * (R40 * ((1 - X ^ 4) ^ 4 * momentSeries 4 0) +
+        R41 * ((1 - X ^ 4) ^ 4 * momentSeries 4 1) +
+        R42 * ((1 - X ^ 4) ^ 4 * momentSeries 4 2) +
+        R43 * ((1 - X ^ 4) ^ 4 * momentSeries 4 3)) +
+      (C00 * ((1 - X ^ 4) ^ 4 * momentSeries 4 0) * ((1 - X ^ 3) ^ 2 * momentSeries 3 0) +
+       C01 * ((1 - X ^ 4) ^ 4 * momentSeries 4 0) * ((1 - X ^ 3) ^ 2 * momentSeries 3 1) +
+       C10 * ((1 - X ^ 4) ^ 4 * momentSeries 4 1) * ((1 - X ^ 3) ^ 2 * momentSeries 3 0) +
+       C11 * ((1 - X ^ 4) ^ 4 * momentSeries 4 1) * ((1 - X ^ 3) ^ 2 * momentSeries 3 1) +
+       C11 * ((1 - X ^ 4) ^ 4 * momentSeries 4 2) * ((1 - X ^ 3) ^ 2 * momentSeries 3 0)) := by
+    ring
+  rw [hclear_all, hm30, hm31, hm40, hm41, hm42, hm43]
+  dsimp [F6, R10, R11, R40, R41, R42, R43, C00, C01, C10, C11, U, N2, X]
+  ring
+
+private lemma nonneg_coeff_mul {A B : PowerSeries ℚ}
+    (hA : ∀ n : ℕ, 0 ≤ PowerSeries.coeff n A)
+    (hB : ∀ n : ℕ, 0 ≤ PowerSeries.coeff n B) :
+    ∀ n : ℕ, 0 ≤ PowerSeries.coeff n (A * B) := by
+  intro n
+  rw [PowerSeries.coeff_mul]
+  exact Finset.sum_nonneg fun p _ => mul_nonneg (hA p.1) (hB p.2)
+
+private lemma nonneg_coeff_pow {A : PowerSeries ℚ}
+    (hA : ∀ n : ℕ, 0 ≤ PowerSeries.coeff n A) :
+    ∀ (r n : ℕ), 0 ≤ PowerSeries.coeff n (A ^ r)
+  | 0, n => by
+    rw [pow_zero, PowerSeries.coeff_one]
+    split_ifs <;> norm_num
+  | r + 1, n => by
+    rw [pow_succ]
+    exact nonneg_coeff_mul (nonneg_coeff_pow hA r) hA n
+
+private lemma odd_coeff_zero_mul {A B : PowerSeries ℚ}
+    (hA : ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) A = 0)
+    (hB : ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) B = 0) :
+    ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) (A * B) = 0 := by
+  intro m
+  rw [PowerSeries.coeff_mul]
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [Finset.mem_antidiagonal] at hp
+  by_cases h1 : p.1 % 2 = 0
+  · have h2 : p.2 = 2 * (p.2 / 2) + 1 := by omega
+    rw [h2, hB (p.2 / 2), mul_zero]
+  · have h1' : p.1 = 2 * (p.1 / 2) + 1 := by omega
+    rw [h1', hA (p.1 / 2), zero_mul]
+
+private lemma odd_coeff_zero_pow {A : PowerSeries ℚ}
+    (hA : ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) A = 0) :
+    ∀ (r m : ℕ), PowerSeries.coeff (2 * m + 1) (A ^ r) = 0
+  | 0, m => by
+    rw [pow_zero, PowerSeries.coeff_one]
+    simp
+  | r + 1, m => by
+    rw [pow_succ]
+    exact odd_coeff_zero_mul (odd_coeff_zero_pow hA r) hA m
+
+/-- **Theorem 6C (Odd-Parity Phase Transition of `H_2(t)` at `n = 7`)**:
+The odd coefficients `[t^{2m+1}] H_2(t)` vanish for `2m + 1 ∈ {1, 3, 5}`, jump to
+`[t^7] H_2(t) = 2`, `[t^9] H_2(t) = 10`, `[t^{11}] H_2(t) = 36`, and satisfy
+`0 < [t^{2m+1}] H_2(t)` for every integer `m ≥ 3`. -/
+theorem question_2_1_N2_odd_phase_transition :
+    PowerSeries.coeff 1 H2Series = 0 ∧
+    PowerSeries.coeff 3 H2Series = 0 ∧
+    PowerSeries.coeff 5 H2Series = 0 ∧
+    PowerSeries.coeff 7 H2Series = 2 ∧
+    PowerSeries.coeff 9 H2Series = 10 ∧
+    PowerSeries.coeff 11 H2Series = 36 ∧
+    ∀ m ≥ 3, 0 < PowerSeries.coeff (2 * m + 1) H2Series := by
+  let X : PowerSeries ℚ := PowerSeries.X
+  let Qeven : PowerSeries ℚ := (1 - X ^ 2) ^ 3 * (1 - X ^ 4) ^ 4 * (1 - X ^ 6) ^ 3
+  let Peven : PowerSeries ℚ :=
+    1 + 2 * X ^ 4 + 3 * X ^ 8 + 3 * X ^ 12 + 2 * X ^ 16 + X ^ 20
+  let Podd : PowerSeries ℚ :=
+    2 * X ^ 7 + 4 * X ^ 9 + 4 * X ^ 11 + 2 * X ^ 13
+  let Rinv : PowerSeries ℚ :=
+    momentSeries 2 0 ^ 2 * momentSeries 4 0 ^ 4 * momentSeries 6 0 ^ 3
+  let Dinv : PowerSeries ℚ := momentSeries 2 0 * Rinv
+  have hQeven_H2 : Qeven * H2Series = Peven + Podd := by
+    have hmul :
+        Qeven * H2Series =
+          (1 + X ^ 3) ^ 2 *
+            (((1 - X ^ 2) ^ 3 * (1 - X ^ 3) ^ 2 * (1 - X ^ 4) ^ 4 * (1 - X ^ 6)) * H2Series) := by
+      dsimp [Qeven]; ring
+    rw [hmul, question_2_1_N2_rational_gf]
+    dsimp [Peven, Podd, X]
+    ring
+  have hQeven_Dinv : Qeven * Dinv = 1 := by
+    have h2 : (1 - X ^ 2) * momentSeries 2 0 = 1 :=
+      one_sub_X_pow_mul_momentSeries_zero (by omega : 1 ≤ 2)
+    have h4 : (1 - X ^ 4) * momentSeries 4 0 = 1 :=
+      one_sub_X_pow_mul_momentSeries_zero (by omega : 1 ≤ 4)
+    have h6 : (1 - X ^ 6) * momentSeries 6 0 = 1 :=
+      one_sub_X_pow_mul_momentSeries_zero (by omega : 1 ≤ 6)
+    dsimp [Qeven, Dinv, Rinv]
+    calc
+      ((1 - X ^ 2) ^ 3 * (1 - X ^ 4) ^ 4 * (1 - X ^ 6) ^ 3) *
+          (momentSeries 2 0 *
+            (momentSeries 2 0 ^ 2 * momentSeries 4 0 ^ 4 * momentSeries 6 0 ^ 3))
+        = ((1 - X ^ 2) * momentSeries 2 0) ^ 3 *
+            ((1 - X ^ 4) * momentSeries 4 0) ^ 4 *
+            ((1 - X ^ 6) * momentSeries 6 0) ^ 3 := by ring
+      _ = 1 := by rw [h2, h4, h6]; ring
+  have hQeven0 : PowerSeries.coeff 0 Qeven = 1 := by
+    dsimp [Qeven, X]
+    simp [map_mul, map_pow, map_sub]
+  have hH2_eq : H2Series = Peven * Dinv + Podd * Dinv := by
+    apply powerSeries_cancel_left_of_coeff_zero_one hQeven0
+    calc
+      Qeven * H2Series = Peven + Podd := hQeven_H2
+      _ = (Peven + Podd) * 1 := (mul_one _).symm
+      _ = (Peven + Podd) * (Qeven * Dinv) := by rw [hQeven_Dinv]
+      _ = Qeven * (Peven * Dinv + Podd * Dinv) := by ring
+  have hmom_nonneg : ∀ k : ℕ, ∀ n : ℕ, 0 ≤ PowerSeries.coeff n (momentSeries k 0) := by
+    intro k n
+    simp only [momentSeries, PowerSeries.coeff_mk, pow_zero, Nat.cast_one]
+    split_ifs <;> norm_num
+  have hRinv_nonneg : ∀ n : ℕ, 0 ≤ PowerSeries.coeff n Rinv := by
+    dsimp [Rinv]
+    exact nonneg_coeff_mul
+      (nonneg_coeff_mul
+        (nonneg_coeff_pow (hmom_nonneg 2) 2)
+        (nonneg_coeff_pow (hmom_nonneg 4) 4))
+      (nonneg_coeff_pow (hmom_nonneg 6) 3)
+  have hDinv_nonneg : ∀ n : ℕ, 0 ≤ PowerSeries.coeff n Dinv :=
+    nonneg_coeff_mul (hmom_nonneg 2) hRinv_nonneg
+  have hRinv0 : PowerSeries.coeff 0 Rinv = 1 := by
+    have hm0 : ∀ k : ℕ, 1 ≤ k → PowerSeries.constantCoeff (momentSeries k 0) = 1 := by
+      intro k hk
+      rw [← PowerSeries.coeff_zero_eq_constantCoeff]
+      simp only [momentSeries, PowerSeries.coeff_mk, pow_zero, Nat.cast_one]
+      have hpos : 0 < k := by omega
+      simp [hpos]
+    dsimp [Rinv]
+    rw [PowerSeries.coeff_zero_eq_constantCoeff]
+    simp only [map_mul, map_pow, hm0 2 (by omega), hm0 4 (by omega), hm0 6 (by omega)]
+    norm_num
+  have hDinv_even_ge_one : ∀ r : ℕ, 1 ≤ PowerSeries.coeff (2 * r) Dinv := by
+    intro r
+    dsimp [Dinv]
+    rw [PowerSeries.coeff_mul]
+    have hmem : (2 * r, 0) ∈ Finset.antidiagonal (2 * r) := by simp
+    rw [← Finset.insert_erase hmem, Finset.sum_insert (Finset.notMem_erase _ _)]
+    have hfirst : PowerSeries.coeff (2 * r) (momentSeries 2 0) * PowerSeries.coeff 0 Rinv = 1 := by
+      rw [hRinv0, mul_one]
+      simp [momentSeries]
+    have hrest : 0 ≤ ∑ p ∈ (Finset.antidiagonal (2 * r)).erase (2 * r, 0),
+        PowerSeries.coeff p.1 (momentSeries 2 0) * PowerSeries.coeff p.2 Rinv :=
+      Finset.sum_nonneg fun p _ => mul_nonneg (hmom_nonneg 2 p.1) (hRinv_nonneg p.2)
+    linarith
+  have hmom_odd : ∀ k : ℕ, 1 ≤ k →
+      ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) (momentSeries (2 * k) 0) = 0 := by
+    intro k _ m
+    simp only [momentSeries, PowerSeries.coeff_mk]
+    have hnd : ¬ (2 * k ∣ 2 * m + 1) := by
+      rintro ⟨q, hq⟩
+      have hev : 2 * (k * q) = 2 * m + 1 := by rw [← mul_assoc]; exact hq.symm
+      omega
+    simp [hnd]
+  have hDinv_odd : ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) Dinv = 0 := by
+    dsimp [Dinv, Rinv]
+    exact odd_coeff_zero_mul (hmom_odd 1 (by omega))
+      (odd_coeff_zero_mul
+        (odd_coeff_zero_mul
+          (odd_coeff_zero_pow (hmom_odd 1 (by omega)) 2)
+          (odd_coeff_zero_pow (hmom_odd 2 (by omega)) 4))
+        (odd_coeff_zero_pow (hmom_odd 3 (by omega)) 3))
+  have hPeven_odd : ∀ m : ℕ, PowerSeries.coeff (2 * m + 1) Peven = 0 := by
+    intro m
+    have hXodd : ∀ r : ℕ, PowerSeries.coeff (2 * m + 1) (X ^ (2 * r)) = 0 := by
+      intro r
+      dsimp [X]
+      rw [PowerSeries.coeff_X_pow]
+      simp; omega
+    have h1 : PowerSeries.coeff (2 * m + 1) (1 : PowerSeries ℚ) = 0 := by simp
+    have hexp :
+        Peven = 1 + (2 : ℚ) • (X ^ (2 * 2)) + (3 : ℚ) • (X ^ (2 * 4)) +
+          (3 : ℚ) • (X ^ (2 * 6)) + (2 : ℚ) • (X ^ (2 * 8)) + X ^ (2 * 10) := by
+      dsimp [Peven]
+      simp only [Algebra.smul_def, map_ofNat]
+    rw [hexp]
+    simp only [map_add, PowerSeries.coeff_smul, smul_eq_mul, h1, hXodd, mul_zero, add_zero]
+  have hH2_odd_formula : ∀ m : ℕ,
+      PowerSeries.coeff (2 * m + 1) H2Series =
+        2 * (if 7 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 7) Dinv else 0) +
+        4 * (if 9 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 9) Dinv else 0) +
+        4 * (if 11 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 11) Dinv else 0) +
+        2 * (if 13 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 13) Dinv else 0) := by
+    intro m
+    rw [hH2_eq, map_add, odd_coeff_zero_mul hPeven_odd hDinv_odd m, zero_add]
+    have hexp :
+        Podd * Dinv =
+          (2 : ℚ) • (X ^ 7 * Dinv) + (4 : ℚ) • (X ^ 9 * Dinv) +
+          (4 : ℚ) • (X ^ 11 * Dinv) + (2 : ℚ) • (X ^ 13 * Dinv) := by
+      dsimp [Podd]
+      simp only [Algebra.smul_def, map_ofNat]
+      ring
+    rw [hexp]
+    simp only [map_add, PowerSeries.coeff_smul, smul_eq_mul, X,
+      coeff_shift_mul 7 (2 * m + 1) Dinv,
+      coeff_shift_mul 9 (2 * m + 1) Dinv,
+      coeff_shift_mul 11 (2 * m + 1) Dinv,
+      coeff_shift_mul 13 (2 * m + 1) Dinv]
+  have hD0 : PowerSeries.coeff 0 Dinv = 1 := by
+    dsimp [Dinv]
+    rw [PowerSeries.coeff_mul]
+    have hant0 : Finset.antidiagonal 0 = {(0, 0)} := rfl
+    rw [hant0, Finset.sum_singleton, hRinv0, mul_one]
+    simp [momentSeries]
+  have hQeven_expand :
+      Qeven * Dinv =
+        Dinv - (3 : ℚ) • (X ^ 2 * Dinv) - (1 : ℚ) • (X ^ 4 * Dinv) +
+        X ^ 6 * ((8 + 3 * X ^ 2 - 11 * X ^ 4 - 16 * X ^ 6 + 15 * X ^ 8 +
+          28 * X ^ 10 - 9 * X ^ 12 - 30 * X ^ 14 - 9 * X ^ 16 + 28 * X ^ 18 +
+          15 * X ^ 20 - 16 * X ^ 22 - 11 * X ^ 24 + 3 * X ^ 26 + 8 * X ^ 28 -
+          X ^ 30 - 3 * X ^ 32 + X ^ 34) * Dinv) := by
+    dsimp [Qeven]
+    simp only [Algebra.smul_def, map_ofNat, map_one]
+    ring
+  have hD2 : PowerSeries.coeff 2 Dinv = 3 := by
+    have hc := congrArg (PowerSeries.coeff 2) hQeven_Dinv
+    rw [hQeven_expand] at hc
+    simp only [map_add, map_sub, PowerSeries.coeff_smul, smul_eq_mul, X,
+      coeff_shift_mul 2 2 Dinv, coeff_shift_mul 4 2 Dinv,
+      coeff_shift_mul 6 2, PowerSeries.coeff_one] at hc
+    norm_num [hD0] at hc
+    linarith
+  have hD4 : PowerSeries.coeff 4 Dinv = 10 := by
+    have hc := congrArg (PowerSeries.coeff 4) hQeven_Dinv
+    rw [hQeven_expand] at hc
+    simp only [map_add, map_sub, PowerSeries.coeff_smul, smul_eq_mul, X,
+      coeff_shift_mul 2 4 Dinv, coeff_shift_mul 4 4 Dinv,
+      coeff_shift_mul 6 4, PowerSeries.coeff_one] at hc
+    norm_num [hD0, hD2] at hc
+    linarith
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simpa using hH2_odd_formula 0
+  · simpa using hH2_odd_formula 1
+  · simpa using hH2_odd_formula 2
+  · have h := hH2_odd_formula 3
+    norm_num [hD0] at h
+    exact h
+  · have h := hH2_odd_formula 4
+    norm_num [hD0, hD2] at h
+    exact h
+  · have h := hH2_odd_formula 5
+    norm_num [hD0, hD2, hD4] at h
+    exact h
+  · intro m hm3
+    rw [hH2_odd_formula m]
+    have h7 : 7 ≤ 2 * m + 1 := by omega
+    rw [ite_eq_left_iff.mpr (fun h => False.elim (h h7))]
+    have hev : 2 * m + 1 - 7 = 2 * (m - 3) := by omega
+    rw [hev]
+    have hge1 : 1 ≤ PowerSeries.coeff (2 * (m - 3)) Dinv := hDinv_even_ge_one (m - 3)
+    have hn9 : 0 ≤ (if 9 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 9) Dinv else 0) := by
+      split_ifs <;> [exact hDinv_nonneg _; exact le_rfl]
+    have hn11 : 0 ≤ (if 11 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 11) Dinv else 0) := by
+      split_ifs <;> [exact hDinv_nonneg _; exact le_rfl]
+    have hn13 : 0 ≤ (if 13 ≤ 2 * m + 1 then PowerSeries.coeff (2 * m + 1 - 13) Dinv else 0) := by
+      split_ifs <;> [exact hDinv_nonneg _; exact le_rfl]
+    linarith
 
 /-! ### Theorem 7: Amdeberhan's `q`-Series Conjecture 6.2 -/
 

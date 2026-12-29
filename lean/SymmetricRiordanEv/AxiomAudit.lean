@@ -109,6 +109,18 @@ info: 'SymmetricRiordanEv.question_2_1_N2_molien_weyl' depends on axioms: [prope
 #print axioms question_2_1_N2_molien_weyl
 
 /--
+info: 'SymmetricRiordanEv.question_2_1_N2_rational_gf' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms question_2_1_N2_rational_gf
+
+/--
+info: 'SymmetricRiordanEv.question_2_1_N2_odd_phase_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms question_2_1_N2_odd_phase_transition
+
+/--
 info: 'SymmetricRiordanEv.conjecture_6_2_N1' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
