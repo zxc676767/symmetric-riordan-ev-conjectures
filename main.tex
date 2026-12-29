@@ -742,7 +742,10 @@ with $Z_0(w) = 1$.
 \begin{equation}\label{eq:cycle-rec}
 n\, Z_n(w) = \sum_{k=1}^n w(k)\, Z_{n-k}(w).
 \end{equation}
-Equivalently, in $R[[t]]$, the generating series $Z(w;t) := \sum_{n \ge 0} Z_n(w) t^n$ is the unique series with constant term $1$ satisfying the Euler differential equation $t \frac{d}{dt} Z(w;t) = \bigl(\sum_{k \ge 1} w(k) t^k\bigr) Z(w;t)$.
+Equivalently, the formal series $Z(w;t) := \sum_{n \ge 0} Z_n(w) t^n \in R[[t]]$ is the unique series with constant term $1$ satisfying the Euler differential equation
+\[
+t \frac{d}{dt} Z(w;t) = \Bigl(\sum_{k \ge 1} w(k) t^k\Bigr) Z(w;t).
+\]
 \item[(b)] Take $R = \mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$, and suppose there is a finite list $L = (\alpha_1,\dots,\alpha_r)$ of weights $\alpha_j \in \mathbb{Z}^N$ such that $w(k) = \sum_{j=1}^r 2\, u^{k\alpha_j}$ for all $k \ge 1$. Then in $R[[t]]$,
 \begin{equation}\label{eq:molien-prod}
 \sum_{n \ge 0} Z_n(w)\, t^n = \prod_{j=1}^r \frac{1}{(1 - t u^{\alpha_j})^2},
@@ -953,20 +956,20 @@ The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files (the r
 \item \texttt{WestremEv.lean} ($534$ lines): Formal proof of Westrem's signed and unsigned power-sum factorizations on $\Ev(\lambda)$, first-row vanishing ($\mu_1 > n$), and reduction of $\mathcal{C}_2(2n)$ to the single two-row partition $(n,n)$.
 \item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and division-free bialternant and Littlewood identities.
 \item \texttt{CharacterDuality.lean} ($1{,}367$ lines): Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation, and sign-conjugate character duality (\texttt{chi\_conj}).
-\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonalKernel} and \texttt{symplecticKernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_eq\_orthogonal\_ct} and \texttt{amdeberhanRHS\_eq\_symplectic\_ct}).
-\item \texttt{MainTheorems.lean} ($2{,}120$ lines): Injective lattice constant-term invariance, complete proofs of Theorem~\ref{thm:conj-2-3} (Conjecture~2.3, closed constant term, and universal scale invariance), Theorem~\ref{thm:n2} ($N = 2$ via $B_2 \cong C_2$), and Theorem~\ref{thm:threshold-dichotomy} (Top-Row Reduction \texttt{signedEvSum\_prependTop}, threshold $n \le 2N+1$, $+8$ counterexample family $\lambda_N = (2N-1,2,1)$, and complete $N \in \{1,2\}$ classification dichotomy).
-\item \texttt{GeneratingFunctions.lean} ($4{,}589$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_2\_1\_N2\_rational\_gf}, and $n = 7$ odd-parity phase transition \texttt{question\_2\_1\_N2\_odd\_phase\_transition}), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
+\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonal\allowbreak Kernel} and \texttt{symplectic\allowbreak Kernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_\allowbreak eq\_\allowbreak orthogonal\_\allowbreak ct} and \texttt{amdeberhanRHS\_\allowbreak eq\_\allowbreak symplectic\_\allowbreak ct}).
+\item \texttt{MainTheorems.lean} ($2{,}120$ lines): Injective lattice constant-term invariance, complete proofs of Theorem~\ref{thm:conj-2-3} (Conjecture~2.3, closed constant term, and universal scale invariance), Theorem~\ref{thm:n2} ($N = 2$ via $B_2 \cong C_2$), and Theorem~\ref{thm:threshold-dichotomy} (Top-Row Reduction \texttt{signedEvSum\_\allowbreak prependTop}, threshold $n \le 2N+1$, $+8$ counterexample family $\lambda_N = (2N-1,2,1)$, and complete $N \in \{1,2\}$ classification dichotomy).
+\item \texttt{GeneratingFunctions.lean} ($4{,}589$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak rational\_\allowbreak gf}, and $n = 7$ odd-parity phase transition \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak odd\_\allowbreak phase\_\allowbreak transition}), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
 \item \texttt{AxiomAudit.lean} ($141$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $21$ main theorems depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 \end{enumerate}
 
-Regarding the semantic specification of symmetric-group characters, \texttt{chi mu lam} in \texttt{Defs.lean} is defined directly via Frobenius's constant-term character formula (\texttt{chi\_eq\_frobeniusEval}), giving a self-contained algebraic specification independent of external character-table libraries. To ensure full agreement with standard combinatorial character evaluation, \texttt{CharacterDuality.lean} formally proves that \texttt{chi} satisfies the Murnaghan--Nakayama rim-hook recurrence (\texttt{charList\_cons\_eq\_sum\_maya}) as well as transpose sign duality (\texttt{chi\_conj}).
+Regarding the semantic specification of symmetric-group characters, \texttt{chi mu lam} in \texttt{Defs.lean} is defined directly via Frobenius's constant-term character formula (\texttt{chi\_\allowbreak eq\_\allowbreak frobeniusEval}), giving a self-contained algebraic specification independent of external character-table libraries. To ensure full agreement with standard combinatorial character evaluation, \texttt{Character\allowbreak Duality.lean} formally proves that \texttt{chi} satisfies the Murnaghan--Nakayama rim-hook recurrence (\texttt{charList\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}) as well as transpose sign duality (\texttt{chi\_conj}).
 
 Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and their formal Lean~4 identifiers.
 
 \begin{table}[htbp]
 \centering
 \caption{Correspondence between paper theorems and formally verified Lean~4.37.1 theorems.}\label{tab:lean-map}
-\small
+\footnotesize
 \begin{tabular}{@{}lll@{}}
 \toprule
 Paper Result & Lean~4 Identifier & Module \\
