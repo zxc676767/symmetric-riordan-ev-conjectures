@@ -348,7 +348,7 @@ Equivalently, $\sum_{\ell(\mu)\le 2N+1, \mu \text{ even}} s_\mu(x_1,\dots,x_{2N+
 \begin{proof}
 Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (in our Lean~4 formalization, the corresponding finite-degree torus pairings are proved division-freely via Weyl's bialternant expansion \texttt{vdm\allowbreak Poly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant} in \texttt{Alternant.\allowbreak lean}, the paired-row characterization \texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired} in \texttt{Character\allowbreak Duality.\allowbreak lean}, and the Schur constant-term evaluations \texttt{ct\_\allowbreak symp\allowbreak Eval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orth\allowbreak Eval\_\allowbreak alternant\_\allowbreak sum} in \texttt{Weyl\allowbreak Duality.\allowbreak lean}):
 \begin{enumerate}
-\item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1, c_1, c_2, c_2, \dots, c_N, c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1, m_1, m_2+1, m_2, \dots, m_N+1, m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian
+\item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1,\allowbreak c_1,\allowbreak c_2,\allowbreak c_2,\allowbreak \dots,\allowbreak c_N,\allowbreak c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1,\allowbreak m_1,\allowbreak m_2+1,\allowbreak m_2,\allowbreak \dots,\allowbreak m_N+1,\allowbreak m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian
 \[
 \operatorname{Pf}\!\left(\frac{y_i - y_j}{1 - y_i y_j}\right)_{1 \le i,j \le 2N} = \prod_{1 \le i < j \le 2N} \frac{y_i - y_j}{1 - y_i y_j}.
 \]
@@ -980,7 +980,7 @@ Table~\ref{tab:lean-map} summarizes the complete correspondence between the $40$
 \centering
 \caption{Complete correspondence between paper results and the $40$ formally verified, axiom-audited Lean~4.37.1 theorems.}\label{tab:lean-map}
 \scriptsize
-\setlength{\tabcolsep}{4.2pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
 Paper Result / Specification & Lean~4 Identifier & Module \\
@@ -1006,10 +1006,10 @@ Theorem~\ref{thm:conj-2-3}(b) (closed $N=1$ constant term) & \texttt{conjecture\
 Theorem~\ref{thm:conj-2-3}(c) (universal scale invariance) & \texttt{conjecture\_2\_3\_scale\_invariance} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:n2} (Question~2.2 at $N=2$, all $\lambda$) & \texttt{question\_2\_2\_N2\_all\_partitions} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:n2} (Question~2.1 at $N=2$, all $n$) & \texttt{question\_2\_1\_N2\_all\_n} & \texttt{MainTheorems.lean} \\
-Lemma~\ref{lem:conj-diff} (boundary discrepancy \eqref{eq:lhs-rhs-diff}) & \texttt{amdeberhan\_sub\_eq\_boundary\_signedEvSum} & \texttt{MainTheorems.lean} \\
+Lemma~\ref{lem:conj-diff} (discrepancy \eqref{eq:lhs-rhs-diff}) & \texttt{amdeberhan\_sub\_eq\_boundary\_signedEvSum} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:threshold-dichotomy}(a) (top-row reduction) & \texttt{signedEvSum\_prependTop} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:threshold-dichotomy}(b) (threshold $n \le 2N+1$) & \texttt{amdeberhan\_eq\_below\_threshold} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$ for $N \ge 3$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$, $N \ge 3$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
 Theorem~\ref{thm:threshold-dichotomy}(d) ($N \in \{1,2\}$ dichotomy) & \texttt{universal\_partition\_dichotomy} & \texttt{MainTheorems.lean} \\
 Prop.~\ref{prop:cycle-index}(a) (cycle-index recurrence) & \texttt{cycleIndexSum\_recurrence} & \texttt{GeneratingFunctions.lean} \\
 Prop.~\ref{prop:cycle-index}(b) (Molien--Weyl series) & \texttt{cycleIndexSum\_eq\_coeff\_molienProductSeries} & \texttt{GeneratingFunctions.lean} \\
@@ -1019,7 +1019,7 @@ Theorem~\ref{thm:conj-6-1} (Conjecture~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\
 Theorem~\ref{thm:n2-gf}(a) ($Sp(4)$ Molien--Weyl series) & \texttt{question\_2\_1\_N2\_molien\_weyl} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:n2-gf}(b) (rational closed form $H_2(t)$) & \texttt{question\_2\_1\_N2\_rational\_gf} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:n2-gf}(b) ($n=7$ odd phase transition) & \texttt{question\_2\_1\_N2\_odd\_phase\_transition} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-2}(c) ($(q)$-adic product stabilization) & \texttt{coeff\_adjointQProductTrunc\_stabilize} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(c) ($(q)$-adic stabilization) & \texttt{coeff\_adjointQProductTrunc\_stabilize} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(a) (Conjecture~6.2, $N=1$) & \texttt{conjecture\_6\_2\_N1} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(a) (Conjecture~6.2, $N=2$) & \texttt{conjecture\_6\_2\_N2} & \texttt{GeneratingFunctions.lean} \\
 Theorem~\ref{thm:conj-6-2}(b) (agreement for $d \le 2N+1$) & \texttt{conjecture\_6\_2\_below\_threshold} & \texttt{GeneratingFunctions.lean} \\
