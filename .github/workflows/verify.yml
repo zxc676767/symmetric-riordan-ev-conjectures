@@ -1,0 +1,72 @@
+name: Formal Verification & Manuscript Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  lean4-mathlib-verification:
+    name: Lean 4.37.1 + Mathlib4 Formal Proof & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Static audit for zero sorry, zero admit, and zero custom axioms
+        run: |
+          if grep -rnE '(^[[:space:]]*axiom[[:space:]]+|\bsorry\b|\badmit\b)' lean/SymmetricRiordanEv.lean lean/SymmetricRiordanEv --exclude='AxiomAudit.lean'; then
+            echo "Forbidden sorry/admit/custom axiom detected!"
+            exit 1
+          fi
+          if grep -rnE '^[[:space:]]*axiom[[:space:]]+' lean/SymmetricRiordanEv/AxiomAudit.lean; then
+            echo "Custom axiom detected in AxiomAudit.lean!"
+            exit 1
+          fi
+
+      - name: Build Lean 4 + Mathlib4 package (includes 19-theorem #print axioms audit)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+
+  rust-verification-suite:
+    name: Standalone Rust Character & Weyl Constant-Term Verification Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run verification suite (zero warnings)
+        run: |
+          rustc --edition 2021 -O -D warnings scripts/verify_symmetric_riordan_ev.rs -o scripts/verify_symmetric_riordan_ev
+          ./scripts/verify_symmetric_riordan_ev
+
+  latex-manuscript-build:
+    name: LaTeX Manuscript PDF Build (amsart)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended
+
+      - name: Compile main.tex to main.pdf
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          test -s main.pdf
+
+      - name: Upload compiled PDF manuscript
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-pdf
+          path: main.pdf

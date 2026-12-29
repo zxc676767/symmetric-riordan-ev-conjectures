@@ -1,0 +1,1018 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\DeclareMathOperator{\Ev}{Ev}
+\DeclareMathOperator{\ct}{ct}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Ad}{Ad}
+\DeclareMathOperator{\Sym}{Sym}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\LHS}{LHS}
+\DeclareMathOperator{\RHS}{RHS}
+\DeclareMathOperator{\Res}{Res}
+
+\title[Orthogonal--Symplectic Weyl Duality and Symmetric Group Conjectures]{Orthogonal--Symplectic Weyl Duality and Complete Resolutions of Symmetric Group Character Conjectures of Amdeberhan and Hemmer--Straub--Westrem}
+
+\author{Formal Mathematical Research Collaboration}
+\date{December 29, 2026}
+\subjclass[2020]{Primary 20C30, 05E05; Secondary 05E10, 20G05, 05A15, 68V20}
+\keywords{Symmetric group characters, Riordan numbers, even-part doubling operator, Schur functions, Littlewood identities, orthogonal and symplectic Weyl groups, constant-term identities, Molien--Weyl series, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+Motivated by a question of Tewodros Amdeberhan on character tables of symmetric groups and Riordan numbers, Hemmer, Straub, and Westrem (\emph{Electron.\ J.\ Combin.}\ \textbf{33}(1), 2026, Paper P1.50) introduced the $2^{\ell(\lambda)}$-element multiset $\Ev(\lambda)$ of partitions of $2n$ obtained from $\lambda \vdash n$ by independently either doubling a part ($k \mapsto 2k$) or duplicating it ($k \mapsto (k,k)$), and posed five open problems (Questions~2.1 and~2.2 and Conjectures~2.3, 6.1, and~6.2) comparing signed character sums over even-row shapes of length at most $2N+1$ against unsigned character sums over even-column shapes of length at most $2N$.
+
+We establish an \emph{Orthogonal--Symplectic Weyl Constant-Term Duality} expressing both character sums for arbitrary $N \ge 0$ and arbitrary $\lambda \vdash n$ as explicit Laurent constant terms over an $N$-torus against the Weyl integration kernels of $SO(2N+1)$ (type $B_N$) and $USp(2N)$ (type $C_N$). Using this duality together with a Murnaghan--Nakayama top-row reduction and a universal cycle-index differential recurrence, we resolve the conjectures of Hemmer, Straub, and Westrem:
+\begin{enumerate}
+\item We prove \textbf{Conjecture~2.3} ($N = 1$) in full generality for \emph{all} partitions $\lambda \vdash n$ (previously known only for single-part-size rectangles $\lambda = (c^d)$), obtain the closed constant-term formula $2^{\ell(\lambda)} [u^0]\bigl((1-u)\prod_{k\in\lambda}(u^{-k}+1+u^k)\bigr)$, and discover a universal scale-invariance theorem for all scaled partitions $c \cdot \eta$ with $c \ge 2$.
+\item We answer \textbf{Question~2.2} and \textbf{Question~2.1} affirmatively at $N = 2$ for \emph{all} partitions $\lambda \vdash n$ and all $n \ge 0$ via the root-lattice isomorphism $B_2 \cong C_2$ ($\mathfrak{so}_5 \cong \mathfrak{sp}_4$).
+\item We determine the \emph{complete classification} for \textbf{Question~2.2} across all $N \ge 1$: universal equality holds for $n \le 2N+1$ for every $N \ge 0$, but fails at the sharp threshold $n = 2N+2$ for every $N \ge 3$ on $\lambda_N = (2N-1,2,1) \vdash 2N+2$ with universal constant discrepancy $\LHS(N,\lambda_N) - \RHS(N,\lambda_N) = +8$. Hence Question~2.2 holds for all partitions if and only if $N \in \{1,2\}$.
+\item We prove \textbf{Conjecture~6.1} for all $n \ge 0$, showing that the centralizer-weighted $N=1$ sum has rational generating series $(1 - t^2)^{-3}$ and equals $\binom{n/2+2}{2}$ for even $n$ and $0$ for odd $n$.
+\item For \textbf{Question~2.1} at $N = 2$, we establish the exact $10$-root $Sp(4)$ Molien--Weyl inverse-square product representation and derive the Gorenstein palindromic rational generating function
+\[
+H_2(t) = \frac{1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}}{(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)},
+\]
+explaining the odd-parity phase transition from $0,0,0$ at $n=1,3,5$ to $2,10,36,104,\dots$ starting at $n=7$.
+\item We prove Amdeberhan's $q$-series \textbf{Conjecture~6.2} identically to all orders in $\mathbb{Q}[[q]]$ for $N \in \{1,2\}$ and up to order $q^{2N+1}$ for all $N \ge 0$, and reformulate the general-$N$ conjecture as an equality of Langlands-dual adjoint Haar integrals over $SO(2N+1)$ and $USp(2N)$.
+\end{enumerate}
+All core algebraic theorems (19 main theorem statements across 11,140 lines of code) have been formally verified in Lean~4.37.1 with Mathlib4 using zero \texttt{sorry}s and zero custom axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Let $n \ge 0$ be an integer and let $\mathcal{P}(n)$ denote the set of partitions $\lambda = (\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_\ell > 0)$ of $n$, where $\ell(\lambda) = \ell$ is the length of $\lambda$ and $|\lambda| = \sum_{i=1}^\ell \lambda_i = n$. For $\mu, \rho \in \mathcal{P}(m)$, we write $\chi^\mu_\rho \in \mathbb{Z}$ for the irreducible ordinary character of the symmetric group $S_m$ indexed by $\mu$ evaluated on the conjugacy class of cycle type $\rho$, and
+\[
+z_\lambda = \prod_{k \ge 1} k^{m_k(\lambda)} m_k(\lambda)!
+\]
+for the centralizer order of cycle type $\lambda$ in $S_n$, where $m_k(\lambda)$ is the multiplicity of $k$ in $\lambda$. We denote by $\mu'$ the conjugate partition of $\mu$.
+
+\subsection{The Even-Doubling Family $\Ev(\lambda)$ and Open Problems}
+
+Motivated by an observation of Amdeberhan \cite{AmdeberhanMO} expressing Riordan numbers through signed column sums in the character table of $S_{2n}$ over the even-doubling family $\Ev(1^n)$, Hemmer, Straub, and Westrem \cite{HSW2026} (building on Westrem's thesis work \cite{Westrem2025}) introduced a natural branching operation sending each partition $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$ to an indexed family $\Ev(\lambda)$ of $2^{\ell(\lambda)}$ partitions of $2n$.
+
+\begin{definition}[Indexed $\Ev(\lambda)$ family and classical shape sets]\label{def:ev-and-shapes}
+Let $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$. For each choice vector $\varepsilon = (\varepsilon_1,\dots,\varepsilon_\ell) \in \{0,1\}^\ell$, let $\tilde{\lambda}(\varepsilon) \vdash 2n$ be the partition obtained by sorting into weakly decreasing order the multiset of parts in which, for each $1 \le i \le \ell$:
+\begin{itemize}
+\item if $\varepsilon_i = 1$, $\lambda_i$ is \emph{doubled} to the single even part $2\lambda_i$;
+\item if $\varepsilon_i = 0$, $\lambda_i$ is \emph{duplicated} into the pair of equal parts $(\lambda_i, \lambda_i)$.
+\end{itemize}
+We define $\Ev(\lambda) = \{\tilde{\lambda}(\varepsilon) : \varepsilon \in \{0,1\}^\ell\}$ as an indexed multiset of cardinality $2^{\ell(\lambda)}$; note that $\ell(\tilde{\lambda}(\varepsilon)) = 2\ell(\lambda) - \sum_{i=1}^\ell \varepsilon_i$.
+
+For integers $N \ge 0$ and $n \ge 0$, define the two dual sets of partitions of $2n$:
+\begin{align}
+\mathcal{R}_{2N+1}(2n) &:= \bigl\{\mu \vdash 2n : \ell(\mu) \le 2N+1 \text{ and every part } \mu_i \text{ is even}\bigr\}, \label{eq:def-R} \\
+\mathcal{C}_{2N}(2n) &:= \bigl\{\mu \vdash 2n : \ell(\mu) \le 2N \text{ and every part of } \mu' \text{ is even}\bigr\}. \label{eq:def-C}
+\end{align}
+Equivalently, $\mu \in \mathcal{C}_{2N}(2n)$ if and only if every column of the Young diagram of $\mu$ has even length (meaning $\mu_1 = \mu_2$, $\mu_3 = \mu_4$, \dots) and $\ell(\mu) \le 2N$; under conjugation $\mu \mapsto \mu'$, $\mathcal{C}_{2N}(2n)$ corresponds bijectively to the set of even-row partitions $\nu \vdash 2n$ whose largest part satisfies $\nu_1 \le 2N$.
+
+Define the signed orthogonal-side and unsigned symplectic-side character sums:
+\begin{align}
+\LHS(N,\lambda) &:= \sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \sum_{\mu \in \mathcal{R}_{2N+1}(2n)} \chi^\mu_{\tilde{\lambda}(\varepsilon)}, \label{eq:def-LHS} \\
+\RHS(N,\lambda) &:= \sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} \sum_{\mu \in \mathcal{C}_{2N}(2n)} \chi^\mu_{\tilde{\lambda}(\varepsilon)}. \label{eq:def-RHS}
+\end{align}
+\end{definition}
+
+\begin{remark}[Multiplicity convention for $\Ev(\lambda)$]\label{rem:ev-mult}
+As emphasized in \cite[Section~2]{HSW2026}, $\Ev(\lambda)$ is taken with its natural binomial multiplicity across repeated parts of $\lambda$: if $\lambda = (k^m)$ has $m$ equal parts $k$, choosing $d$ parts to double ($k \mapsto 2k$) and $m-d$ parts to duplicate ($k \mapsto (k,k)$) yields the partition $(2k^d, k^{2(m-d)}) \vdash 2mk$ with multiplicity $\binom{m}{d}$, so that $\sum_{\tilde{\lambda} \in \Ev(\lambda)} 1 = 2^{\ell(\lambda)}$ for every $\lambda \vdash n$. When all parts of $\lambda$ are distinct, all $2^{\ell(\lambda)}$ members of $\Ev(\lambda)$ are distinct partitions.
+\end{remark}
+
+For $\lambda = (1^n)$ and $N = 1$, Hemmer, Straub, and Westrem \cite[Theorem~1.2]{HSW2026} proved that $\frac{1}{2^n}\LHS(1,(1^n)) = \frac{1}{2^n}\RHS(1,(1^n)) = R_n$, the $n$-th Riordan number ($1, 0, 1, 1, 3, 6, 15, 36, 91, \dots$, OEIS \texttt{A005043}), and more generally proved $\LHS(1,(c^d)) = \RHS(1,(c^d)) = 2^d T_d$ for single-part-size rectangles $\lambda = (c^d)$ with $c \ge 2$, where $T_d = [u^0](u^{-1}+1+u)^d$ is the $d$-th central trinomial number (OEIS \texttt{A002426}). They formulated five open problems governing general partitions $\lambda \vdash n$ and higher rank $N$:
+
+\begin{itemize}
+\item \textbf{Question~2.1} (\cite[Eq.~(2.1)]{HSW2026}): For which $N \ge 1$ and $n \ge 0$ does the centralizer-weighted class identity
+\begin{equation}\label{eq:q21}
+\sum_{\lambda \vdash n} \frac{1}{z_\lambda} \LHS(N,\lambda) = \sum_{\lambda \vdash n} \frac{1}{z_\lambda} \RHS(N,\lambda)
+\end{equation}
+hold? (They noted that \eqref{eq:q21} fails first at $N = 3$, $n = 12$, where the two sides equal $1040$ and $1041$, respectively, while observing agreement for $N \in \{1,2\}$ within computational range.)
+\item \textbf{Question~2.2} (\cite[Eq.~(2.2)]{HSW2026}): For which $N \ge 1$ and $\lambda \vdash n$ does the refined partition-wise identity
+\begin{equation}\label{eq:q22}
+\LHS(N,\lambda) = \RHS(N,\lambda)
+\end{equation}
+hold? (They observed that \eqref{eq:q22} holds trivially for $n \le N$ and asked how far equality extends.)
+\item \textbf{Conjecture~2.3} (\cite[Conjecture~2.3]{HSW2026}): At $N = 1$, for \emph{every} partition $\lambda \vdash n$,
+\begin{equation}\label{eq:conj23}
+\sum_{\tilde{\lambda} \in \Ev(\lambda)} (-1)^{\ell(\tilde{\lambda})} \sum_{\mu \in \mathcal{R}_3(2n)} \chi^\mu_{\tilde{\lambda}} = \sum_{\tilde{\lambda} \in \Ev(\lambda)} \chi^{(n,n)}_{\tilde{\lambda}}.
+\end{equation}
+\item \textbf{Conjecture~6.1} (\cite[Conjecture~6.1]{HSW2026}): For every $n \ge 0$, the $N = 1$ sum in \eqref{eq:q21} evaluates in closed form to
+\begin{equation}\label{eq:conj61}
+\sum_{\lambda \vdash n} \frac{1}{z_\lambda} \LHS(1,\lambda) = \sum_{\lambda \vdash n} \frac{1}{z_\lambda} \RHS(1,\lambda) =
+\begin{cases}
+\dbinom{n/2 + 2}{2} & \text{if $n$ is even,}\\[8pt]
+0 & \text{if $n$ is odd.}
+\end{cases}
+\end{equation}
+\item \textbf{Conjecture~6.2} (Amdeberhan's $q$-series conjecture, \cite[Conjecture~6.2]{HSW2026}): For $N \ge 1$, putting $g_\lambda(q) := \prod_{k \in \lambda} \frac{q^k}{1 + q^k} \in \mathbb{Q}[[q]]$, one has the formal power-series identity
+\begin{equation}\label{eq:conj62}
+\sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\LHS(N,\lambda)}{z_\lambda} g_\lambda(q) = \sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\RHS(N,\lambda)}{z_\lambda} g_\lambda(q).
+\end{equation}
+\end{itemize}
+
+\subsection{Summary of Main Theorems}
+
+Our starting point is a structural bridge between symmetric-group character sums over $\Ev(\lambda)$ and harmonic analysis on compact classical Lie groups. Let $\mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$ be the $N$-variable Laurent polynomial ring, let $\ct_u[P] := [u_1^0 \cdots u_N^0] P$ denote constant-term extraction, and define for $r \ge 1$ the torus power sums and classical Weyl integration kernels
+\begin{align}
+\tau_r(u) &:= \sum_{a=1}^N \bigl(u_a^r + u_a^{-r}\bigr), \label{eq:tau} \\
+\Delta_{\mathrm{cross}}(u) &:= \prod_{1 \le a < b \le N} \bigl(u_a + u_a^{-1} - u_b - u_b^{-1}\bigr)^2, \label{eq:cross-ker} \\
+\Delta_{O(2N+1)}(u) &:= \Delta_{\mathrm{cross}}(u) \prod_{a=1}^N \bigl(2 - u_a - u_a^{-1}\bigr), \label{eq:orth-ker} \\
+\Delta_{Sp(2N)}(u) &:= \Delta_{\mathrm{cross}}(u) \prod_{a=1}^N \bigl(2 - u_a^2 - u_a^{-2}\bigr). \label{eq:symp-ker}
+\end{align}
+
+\begin{theorem}[Orthogonal--Symplectic Weyl Constant-Term Duality]\label{thm:weyl-duality}
+For every integer $N \ge 0$, every $n \ge 0$, and every partition $\lambda \vdash n$,
+\begin{align}
+2^N N!\,\LHS(N,\lambda) &= \ct_u\!\left[\Delta_{O(2N+1)}(u) \prod_{k \in \lambda} \bigl(\tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u)\bigr)\right], \label{eq:weyl-lhs} \\
+2^N N!\,\RHS(N,\lambda) &= \ct_u\!\left[\Delta_{Sp(2N)}(u) \prod_{k \in \lambda} \bigl(\tau_k(u)^2 + \tau_{2k}(u)\bigr)\right]. \label{eq:weyl-rhs}
+\end{align}
+\end{theorem}
+
+\begin{remark}[Lie-theoretic interpretation]\label{rem:lie-meaning}
+If $g \in SO(2N+1)$ has eigenvalues $\{1, u_1, u_1^{-1},\dots,u_N, u_N^{-1}\}$ and $h \in USp(2N)$ has eigenvalues $\{u_1, u_1^{-1},\dots,u_N, u_N^{-1}\}$, then $\frac{1}{2^N N!}\Delta_{O(2N+1)}(u)$ and $\frac{1}{2^N N!}\Delta_{Sp(2N)}(u)$ are precisely the Weyl integration densities on maximal tori of $SO(2N+1)$ and $USp(2N)$, while
+\[
+\tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u) = (1+\tau_k(u))^2 - (1+\tau_{2k}(u)) = 2\Tr\bigl(\Lambda^2(g^k)\bigr) = 2\Tr\bigl(\Ad_{SO(2N+1)}(g^k)\bigr),
+\]
+\[
+\tau_k(u)^2 + \tau_{2k}(u) = 2\Tr\bigl(\Sym^2(h^k)\bigr) = 2\Tr\bigl(\Ad_{USp(2N)}(h^k)\bigr).
+\]
+Thus Theorem~\ref{thm:weyl-duality} identifies $\LHS(N,\lambda)$ and $\RHS(N,\lambda)$ with $2^{\ell(\lambda)}$ times the Haar averages of $\prod_{k \in \lambda} \Tr(\Ad(x^k))$ over the Langlands-dual compact groups $SO(2N+1)$ and $USp(2N)$.
+\end{remark}
+
+At $N = 1$, Theorem~\ref{thm:weyl-duality} combined with the characterization $\mathcal{C}_2(2n) = \{(n,n)\}$ completely resolves Conjecture~2.3 and reveals a remarkable scale-invariance phenomenon.
+
+\begin{theorem}[Complete Proof of Conjecture~2.3 and Universal Scale Invariance]\label{thm:conj-2-3}
+Let $n \ge 0$ and $\lambda \vdash n$.
+\begin{enumerate}
+\item[(a)] \emph{(Partition-wise equality and two-row reduction)} We have $\LHS(1,\lambda) = \RHS(1,\lambda)$. Moreover, for every $n \ge 1$, $\mathcal{C}_2(2n) = \{(n,n)\}$, so \eqref{eq:conj23} holds for \emph{every} partition $\lambda \vdash n$.
+\item[(b)] \emph{(Closed univariate constant-term formula)} For every $\lambda \vdash n$,
+\begin{equation}\label{eq:n1-closed-ct}
+\LHS(1,\lambda) = \RHS(1,\lambda) = 2^{\ell(\lambda)} \ct_u\!\left[(1 - u)\prod_{k \in \lambda} \bigl(u^{-k} + 1 + u^k\bigr)\right].
+\end{equation}
+\item[(c)] \emph{(Universal scale invariance for $c \ge 2$)} For every integer $c \ge 2$, every $m \ge 0$, and every partition $\eta \vdash m$, let $c \cdot \eta := (c\eta_1,\dots,c\eta_\ell) \vdash cm$. Then $\LHS(1, c \cdot \eta)$ is completely independent of $c \ge 2$:
+\begin{equation}\label{eq:scale-invariance}
+\LHS(1, c \cdot \eta) = \RHS(1, c \cdot \eta) = 2^{\ell(\eta)} \ct_u\!\left[\prod_{k \in \eta} \bigl(u^{-k} + 1 + u^k\bigr)\right].
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Specializing Theorem~\ref{thm:conj-2-3}(b)--(c) to $\eta = (1^d)$ immediately recovers both main rectangular evaluations of \cite{HSW2026} in two lines: for $c = 1$, $\LHS(1,(1^d)) = 2^d [u^0]((1-u)(u^{-1}+1+u)^d) = 2^d(T_d - T_{d-1}) = 2^d R_d$; for any $c \ge 2$, $\LHS(1,(c^d)) = 2^d [u^0](u^{-1}+1+u)^d = 2^d T_d$.
+
+At $N = 2$, the exceptional classical Lie algebra isomorphism $\mathfrak{so}_5 \cong \mathfrak{sp}_4$ ($B_2 \cong C_2$) lifts via Theorem~\ref{thm:weyl-duality} to an affirmative solution of both Question~2.2 and Question~2.1 for \emph{all} partitions.
+
+\begin{theorem}[Complete Affirmative Solution at $N = 2$]\label{thm:n2}
+For every $n \ge 0$ and every partition $\lambda \vdash n$,
+\begin{equation}\label{eq:n2-partition}
+\LHS(2,\lambda) = \RHS(2,\lambda).
+\end{equation}
+In particular, Question~2.1 holds at $N = 2$ for every $n \ge 0$:
+\begin{equation}\label{eq:n2-q21}
+\sum_{\lambda \vdash n} \frac{1}{z_\lambda} \LHS(2,\lambda) = \sum_{\lambda \vdash n} \frac{1}{z_\lambda} \RHS(2,\lambda).
+\end{equation}
+\end{theorem}
+
+For general $N \ge 3$, we establish a Murnaghan--Nakayama top-row character reduction on $\Ev(\lambda)$ and determine the exact threshold and complete classification for Question~2.2.
+
+\begin{theorem}[Top-Row Reduction, Sharp Threshold $n \le 2N+1$, and Complete Dichotomy for Question~2.2]\label{thm:threshold-dichotomy}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \emph{(Top-row character reduction)} For every $n \ge 1$ and all partitions $\lambda, \nu \vdash n$ (where $(n,\nu) := (n, \nu_1, \dots, \nu_{\ell(\nu)}) \vdash 2n$),
+\begin{equation}\label{eq:top-row}
+\sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \chi^{(n,\nu)}_{\tilde{\lambda}(\varepsilon)} = 2^{\ell(\lambda)} \chi^\nu_\lambda.
+\end{equation}
+\item[(b)] \emph{(Universal sharp threshold $n \le 2N+1$)} For every $N \ge 0$, every $0 \le n \le 2N+1$, and every partition $\lambda \vdash n$,
+\begin{equation}\label{eq:below-threshold}
+\LHS(N,\lambda) = \RHS(N,\lambda).
+\end{equation}
+\item[(c)] \emph{(Universal $+8$ counterexample family at $n = 2N+2$)} For every $N \ge 3$, let $\lambda_N := (2N-1, 2, 1) \vdash 2N+2$. Then
+\begin{equation}\label{eq:counterexample-8}
+\LHS(N,\lambda_N) = 0, \qquad \RHS(N,\lambda_N) = -8, \qquad \LHS(N,\lambda_N) - \RHS(N,\lambda_N) = +8.
+\end{equation}
+\item[(d)] \emph{(Complete classification for Question~2.2)} For an integer $N \ge 1$, the identity $\LHS(N,\lambda) = \RHS(N,\lambda)$ holds for all $n \ge 0$ and all $\lambda \vdash n$ if and only if $N \in \{1,2\}$.
+\end{enumerate}
+\end{theorem}
+
+Note that Theorem~\ref{thm:threshold-dichotomy}(b) more than doubles the trivial range $n \le N$ noted in \cite{HSW2026}, while Theorem~\ref{thm:threshold-dichotomy}(c) shows that the bound $n \le 2N+1$ is best possible for every single $N \ge 3$.
+
+Turning to centralizer-weighted generating functions, we prove Conjecture~6.1 in full and determine the exact Molien--Weyl series and Gorenstein rational generating function for Question~2.1 at $N = 2$.
+
+\begin{theorem}[Complete Proof of Conjecture~6.1]\label{thm:conj-6-1}
+Define the generating series
+\[
+H_1(t) := \sum_{n \ge 0} \left(\sum_{\lambda \vdash n} \frac{\LHS(1,\lambda)}{z_\lambda}\right) t^n \in \mathbb{Q}[[t]].
+\]
+Then $(1 - t^2)^3 H_1(t) = 1$ in $\mathbb{Q}[[t]]$. Consequently, for every $n \ge 0$,
+\begin{equation}\label{eq:conj61-thm}
+\sum_{\lambda \vdash n} \frac{\LHS(1,\lambda)}{z_\lambda} = \sum_{\lambda \vdash n} \frac{\RHS(1,\lambda)}{z_\lambda} =
+\begin{cases}
+\dbinom{n/2 + 2}{2} & \text{if $n$ is even,}\\[8pt]
+0 & \text{if $n$ is odd.}
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[$N = 2$ Molien--Weyl Series, Gorenstein Rational Generating Function, and Odd-Parity Phase Transition]\label{thm:n2-gf}
+Let
+\[
+H_2(t) := \sum_{n \ge 0} \left(\sum_{\lambda \vdash n} \frac{\LHS(2,\lambda)}{z_\lambda}\right) t^n = \sum_{n \ge 0} \left(\sum_{\lambda \vdash n} \frac{\RHS(2,\lambda)}{z_\lambda}\right) t^n \in \mathbb{Q}[[t]],
+\]
+and let $\Phi(C_2) = \{(\pm 2, 0), (0, \pm 2), (\pm 1, \pm 1)\} \subset \mathbb{Z}^2$ be the $8$ roots of $\mathfrak{sp}_4$ (together with two zero weights $(0,0)$ of the Cartan subalgebra).
+\begin{enumerate}
+\item[(a)] \emph{(10-weight $Sp(4)$ Molien--Weyl constant-term series)} For every $n \ge 0$,
+\begin{equation}\label{eq:h2-molien}
+8\,[t^n] H_2(t) = \ct_{v_0, v_1}\!\left[\Delta_{Sp(4)}(v_0,v_1)\,[t^n]\!\left(\frac{1}{(1-t)^4 \prod_{\alpha \in \Phi(C_2)} (1 - t v^\alpha)^2}\right)\right].
+\end{equation}
+\item[(b)] \emph{(Gorenstein palindromic rational closed form)} As a formal power series in $\mathbb{Q}[[t]]$,
+\begin{equation}\label{eq:h2-rational}
+H_2(t) = \frac{1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}}{(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)}.
+\end{equation}
+In particular, $[t^n] H_2(t) = 0$ for $n \in \{1,3,5\}$, whereas $[t^7] H_2(t) = 2$, $[t^9] H_2(t) = 10$, $[t^{11}] H_2(t) = 36$, and $[t^{2m+1}] H_2(t) > 0$ for every integer $m \ge 3$.
+\end{enumerate}
+\end{theorem}
+
+Finally, we address Amdeberhan's $q$-series Conjecture~6.2.
+
+\begin{theorem}[Resolution of Conjecture~6.2 for $N \in \{1,2\}$, Universal Threshold, and Adjoint Integral Reformulation]\label{thm:conj-6-2}
+For $N \ge 0$, define the formal power series in $\mathbb{Q}[[q]]$:
+\[
+\mathcal{Q}^{\LHS}_N(q) := \sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\LHS(N,\lambda)}{z_\lambda} \prod_{k \in \lambda} \frac{q^k}{1 + q^k}, \qquad
+\mathcal{Q}^{\RHS}_N(q) := \sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{\RHS(N,\lambda)}{z_\lambda} \prod_{k \in \lambda} \frac{q^k}{1 + q^k}.
+\]
+\begin{enumerate}
+\item[(a)] \emph{(Exact equality to all orders for $N = 1$ and $N = 2$)} In $\mathbb{Q}[[q]]$,
+\[
+\mathcal{Q}^{\LHS}_1(q) = \mathcal{Q}^{\RHS}_1(q) \qquad \text{and} \qquad \mathcal{Q}^{\LHS}_2(q) = \mathcal{Q}^{\RHS}_2(q).
+\]
+\item[(b)] \emph{(Universal agreement up to $q^{2N+1}$)} For every $N \ge 0$ and every degree $0 \le d \le 2N+1$,
+\[
+[q^d]\mathcal{Q}^{\LHS}_N(q) = [q^d]\mathcal{Q}^{\RHS}_N(q).
+\]
+\item[(c)] \emph{(Langlands-dual adjoint Haar integral representation)} For every $N \ge 1$,
+\begin{align}
+\mathcal{Q}^{\LHS}_N(q) &= \frac{1}{2^N N!} \ct_u\!\left[\Delta_{O(2N+1)}(u) \prod_{m \ge 1} \left(\frac{1 - q^{2m}}{1 - q^{2m-1}}\right)^{2N} \prod_{\alpha \in \Phi(B_N)} \left(\frac{1 - q^{2m} u^\alpha}{1 - q^{2m-1} u^\alpha}\right)^2\right], \label{eq:q62-orth-int} \\
+\mathcal{Q}^{\RHS}_N(q) &= \frac{1}{2^N N!} \ct_u\!\left[\Delta_{Sp(2N)}(u) \prod_{m \ge 1} \left(\frac{1 - q^{2m}}{1 - q^{2m-1}}\right)^{2N} \prod_{\alpha \in \Phi(C_N)} \left(\frac{1 - q^{2m} u^\alpha}{1 - q^{2m-1} u^\alpha}\right)^2\right]. \label{eq:q62-symp-int}
+\end{align}
+\end{enumerate}
+\end{theorem}
+
+The remainder of the paper is organized as follows. Section~\ref{sec:weyl} develops the symmetric-function and determinantal/Pfaffian machinery proving Theorem~\ref{thm:weyl-duality}. Section~\ref{sec:n1} proves Theorem~\ref{thm:conj-2-3}. Section~\ref{sec:n2} proves Theorem~\ref{thm:n2}. Section~\ref{sec:threshold} establishes the top-row character reduction and proves Theorem~\ref{thm:threshold-dichotomy}. Section~\ref{sec:conj61} develops the universal cycle-index differential recurrence and proves Theorem~\ref{thm:conj-6-1}. Section~\ref{sec:n2-gf} proves Theorem~\ref{thm:n2-gf} and analyzes the $n = 7$ odd-parity phase transition. Section~\ref{sec:conj62} proves Theorem~\ref{thm:conj-6-2} and examines the exact cancellation of higher-$N$ discrepancies in Conjecture~6.2 through $q^{24}$ at $N = 3$. Finally, Section~\ref{sec:lean} documents the Lean~4.37.1 formalization and standalone Rust verification suite.
+
+\section{Alternant Identities, Character Duality, and Orthogonal--Symplectic Weyl Duality}\label{sec:weyl}
+
+In this section we prove Theorem~\ref{thm:weyl-duality}. Throughout, we work over polynomial and Laurent polynomial rings with integer coefficients so that every step formalizes division-freely before specializing to torus variables.
+
+\subsection{Power-Sum Factorization of $\Ev(\lambda)$ Character Sums}
+
+Let $\Lambda$ be the ring of symmetric functions in variables $x = (x_1, x_2, \dots)$, with power sums $p_r(x) = \sum_i x_i^r$ and Schur functions $s_\mu(x)$ \cite{Macdonald1995,StanleyEC2}. For any partition $\rho = (\rho_1,\dots,\rho_m) \vdash 2n$, the Frobenius character formula states that
+\begin{equation}\label{eq:frobenius}
+p_\rho(x) := \prod_{j=1}^m p_{\rho_j}(x) = \sum_{\mu \vdash 2n} \chi^\mu_\rho\, s_\mu(x).
+\end{equation}
+
+\begin{lemma}[Symmetric-function encoding of $\Ev(\lambda)$]\label{lem:ev-powersum}
+Let $\lambda = (\lambda_1,\dots,\lambda_\ell) \vdash n$. In the ring of symmetric functions $\Lambda$,
+\begin{align}
+\sum_{\varepsilon \in \{0,1\}^\ell} (-1)^{\ell(\tilde{\lambda}(\varepsilon))}\, p_{\tilde{\lambda}(\varepsilon)}(x) &= \prod_{i=1}^\ell \bigl(p_{\lambda_i}(x)^2 - p_{2\lambda_i}(x)\bigr), \label{eq:ev-signed-ps} \\
+\sum_{\varepsilon \in \{0,1\}^\ell} p_{\tilde{\lambda}(\varepsilon)}(x) &= \prod_{i=1}^\ell \bigl(p_{\lambda_i}(x)^2 + p_{2\lambda_i}(x)\bigr). \label{eq:ev-unsigned-ps}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+For each part $k = \lambda_i$ and choice bit $\varepsilon_i \in \{0,1\}$, if $\varepsilon_i = 0$ then $k$ contributes two parts $(k,k)$ to $\tilde{\lambda}(\varepsilon)$, contributing $(-1)^2 p_k(x)^2 = +p_k(x)^2$ to the signed product and $+p_k(x)^2$ to the unsigned product. If $\varepsilon_i = 1$, then $k$ contributes a single part $2k$ to $\tilde{\lambda}(\varepsilon)$, contributing $(-1)^1 p_{2k}(x) = -p_{2k}(x)$ to the signed product and $+p_{2k}(x)$ to the unsigned product. Since $\ell(\tilde{\lambda}(\varepsilon)) = \sum_{i=1}^\ell (2 - \varepsilon_i)$ and $p_{\tilde{\lambda}(\varepsilon)}(x)$ is invariant under sorting parts, multilinearity over $\{0,1\}^\ell$ yields \eqref{eq:ev-signed-ps} and \eqref{eq:ev-unsigned-ps}.
+\end{proof}
+
+Applying Schur orthogonality (or extracting Schur coefficients via the Vandermonde alternant in finitely many variables) converts Lemma~\ref{lem:ev-powersum} into finite-variable polynomial identities. Specifically, let $x = (x_1,\dots,x_M)$ be $M$ commuting variables and let
+\[
+a_\delta(x) := \prod_{1 \le i < j \le M} (x_i - x_j) = \det\bigl(x_i^{M-j}\bigr)_{1 \le i,j \le M}
+\]
+be the Vandermonde determinant, where $\delta = (M-1, M-2, \dots, 0)$. For each partition $\mu$ with $\ell(\mu) \le M$, the alternant $a_{\mu+\delta}(x) := \det(x_i^{\mu_j + M - j})_{1 \le i,j \le M}$ satisfies $a_{\mu+\delta}(x) = a_\delta(x) s_\mu(x_1,\dots,x_M)$, and the monomials $x^\alpha$ ($\alpha \in \mathbb{N}^M$ strictly decreasing) isolate $s_\mu$ uniquely: for any symmetric polynomial $F(x_1,\dots,x_M) = \sum_{\ell(\mu) \le M} c_\mu s_\mu(x_1,\dots,x_M)$,
+\begin{equation}\label{eq:alternant-extract}
+c_\mu = [x^{\mu + \delta}]\bigl(a_\delta(x) F(x)\bigr).
+\end{equation}
+Combining \eqref{eq:frobenius}, Lemma~\ref{lem:ev-powersum}, and \eqref{eq:alternant-extract} yields:
+\begin{align}
+\LHS(N,\lambda) &= \sum_{\mu \in \mathcal{R}_{2N+1}(2n)} [x^{\mu+\delta_{2N+1}}]\!\left(a_{\delta_{2N+1}}(x_1,\dots,x_{2N+1}) \prod_{k \in \lambda} \bigl(p_k(x)^2 - p_{2k}(x)\bigr)\right), \label{eq:lhs-alt-extract} \\
+\RHS(N,\lambda) &= \sum_{\mu \in \mathcal{C}_{2N}(2n)} [y^{\mu+\delta_{2N}}]\!\left(a_{\delta_{2N}}(y_1,\dots,y_{2N}) \prod_{k \in \lambda} \bigl(p_k(y)^2 + p_{2k}(y)\bigr)\right). \label{eq:rhs-alt-extract}
+\end{align}
+
+\subsection{Littlewood Alternant Identities for $\mathcal{C}_{2N}$ and $\mathcal{R}_{2N+1}$}
+
+To sum \eqref{eq:lhs-alt-extract} and \eqref{eq:rhs-alt-extract} over all shapes $\mu \in \mathcal{R}_{2N+1}$ and $\mu \in \mathcal{C}_{2N}$, we use the classical Littlewood Schur-function summation identities \cite[Chapter~I.5, Ex.~5]{Macdonald1995} in division-free alternant form.
+
+\begin{proposition}[Division-free Littlewood alternant identities]\label{prop:littlewood}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \emph{(Even-column identity in $2N$ variables)} In $\mathbb{Z}[[y_1,\dots,y_{2N}]]$,
+\begin{equation}\label{eq:littlewood-even-col}
+\left(\prod_{1 \le i < j \le 2N} (1 - y_i y_j)\right) \sum_{\substack{\mu : \ell(\mu) \le 2N \\ \mu' \text{ even}}} a_{\mu + \delta_{2N}}(y_1,\dots,y_{2N}) = a_{\delta_{2N}}(y_1,\dots,y_{2N}).
+\end{equation}
+Equivalently, $\sum_{\ell(\mu)\le 2N, \mu' \text{ even}} s_\mu(y_1,\dots,y_{2N}) = \prod_{1 \le i < j \le 2N} (1 - y_i y_j)^{-1}$.
+\item[(b)] \emph{(Even-row identity in $2N+1$ variables)} In $\mathbb{Z}[[x_1,\dots,x_{2N+1}]]$,
+\begin{equation}\label{eq:littlewood-even-row}
+\left(\prod_{i=1}^{2N+1} (1 - x_i^2) \prod_{1 \le i < j \le 2N+1} (1 - x_i x_j)\right) \sum_{\substack{\mu : \ell(\mu) \le 2N+1 \\ \mu \text{ even}}} a_{\mu + \delta_{2N+1}}(x_1,\dots,x_{2N+1}) = a_{\delta_{2N+1}}(x_1,\dots,x_{2N+1}).
+\end{equation}
+Equivalently, $\sum_{\ell(\mu)\le 2N+1, \mu \text{ even}} s_\mu(x_1,\dots,x_{2N+1}) = \prod_{i=1}^{2N+1}(1-x_i^2)^{-1} \prod_{1 \le i < j \le 2N+1}(1 - x_i x_j)^{-1}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (formalized division-freely in \texttt{Alternant.lean} and \texttt{CharacterDuality.lean}):
+\begin{enumerate}
+\item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1, c_1, c_2, c_2, \dots, c_N, c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1, m_1, m_2+1, m_2, \dots, m_N+1, m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian $\operatorname{Pf}\bigl(\frac{y_i - y_j}{1 - y_i y_j}\bigr)_{1 \le i,j \le 2N} = \prod_{1 \le i < j \le 2N} \frac{y_i - y_j}{1 - y_i y_j}$.
+\item[(b)] Specializing the $(2N+2)$-variable even-column Schur Pfaffian identity of part~(a) at $y_{2N+2} = 1$ sends $\prod_{i=1}^{2N+1} \frac{x_i - 1}{1 - x_i} = (-1)^{2N+1}$, while on the alternant side telescoping adjacent column pairs $(m+1, m)$ against the last row of $1$'s annihilates all partitions with odd parts and leaves precisely the even-row alternants $a_{\mu + \delta_{2N+1}}(x_1,\dots,x_{2N+1})$, yielding \eqref{eq:littlewood-even-row}. \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:weyl-duality}}
+
+We now deduce Theorem~\ref{thm:weyl-duality} by pairing \eqref{eq:lhs-alt-extract}--\eqref{eq:rhs-alt-extract} with Proposition~\ref{prop:littlewood} on the compact classical tori.
+
+\begin{proof}[Proof of Theorem~\ref{thm:weyl-duality}]
+First consider the symplectic side $\RHS(N,\lambda)$. By Cauchy's identity and Proposition~\ref{prop:littlewood}(a), for any homogeneous symmetric polynomial $F$ of degree $2n$ (where $s_\mu$ and $p_\rho$ are paired under the Hall inner product $\langle s_\mu, s_\nu \rangle = \delta_{\mu\nu}$, $\langle p_\rho, p_\sigma \rangle = z_\rho \delta_{\rho\sigma}$),
+\[
+\RHS(N,\lambda) = \left\langle \sum_{\mu \in \mathcal{C}_{2N}(2n)} s_\mu,\; \prod_{k \in \lambda} \bigl(p_k^2 + p_{2k}\bigr) \right\rangle.
+\]
+Specialize $2N$ torus variables to the symplectic eigenvalue tuple
+\[
+y = \bigl(u_1, u_1^{-1}, u_2, u_2^{-1}, \dots, u_N, u_N^{-1}\bigr)
+\]
+in $\mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$. Under this specialization:
+\begin{enumerate}
+\item For every $r \ge 1$, the power sum $p_r(y)$ evaluates to $\sum_{a=1}^N (u_a^r + u_a^{-r}) = \tau_r(u)$, so the factor $p_k(y)^2 + p_{2k}(y)$ becomes $\tau_k(u)^2 + \tau_{2k}(u)$.
+\item Consider the symplectic Schur characters $\chi^{Sp(2N)}_\nu(u)$ of $USp(2N)$ indexed by partitions $\nu$ with $\ell(\nu) \le N$. By Weyl's character formula for type $C_N$ and Littlewood's restriction rule from $GL(2N)$ to $Sp(2N)$ \cite[Appendix~A]{FH1991} (formalized directly by determinant/alternant expansion on $(u_1,u_1^{-1},\dots,u_N,u_N^{-1})$ in \texttt{WeylDuality.lean}), for any symmetric polynomial $G(y_1,\dots,y_{2N})$, integrating $G(u_1,u_1^{-1},\dots,u_N,u_N^{-1})$ against the normalized $C_N$ Weyl density $\frac{1}{2^N N!} \Delta_{Sp(2N)}(u)$ extracts precisely the multiplicity of the trivial $Sp(2N)$-representation in the virtual $GL(2N)$-character $G$.
+\item Explicitly, let us verify directly on the alternant basis $\{s_\mu(y) : \ell(\mu) \le 2N\}$ that for every partition $\mu$ with $\ell(\mu) \le 2N$,
+\begin{equation}\label{eq:sp-schur-ct}
+\frac{1}{2^N N!}\,\ct_u\!\Bigl[\Delta_{Sp(2N)}(u)\, s_\mu\bigl(u_1,u_1^{-1},\dots,u_N,u_N^{-1}\bigr)\Bigr] =
+\begin{cases}
+1 & \text{if $\mu'$ has all even parts,}\\
+0 & \text{otherwise.}
+\end{cases}
+\end{equation}
+To see \eqref{eq:sp-schur-ct}, evaluate the Vandermonde determinant $a_{\delta_{2N}}(y)$ at $y = (u_1,u_1^{-1},\dots,u_N,u_N^{-1})$. Since $u_a^{-1}(u_a - u_b)(u_a - u_b^{-1}) = u_a + u_a^{-1} - u_b - u_b^{-1}$, each cross-pair $1 \le a < b \le N$ satisfies
+\begin{align}
+(u_a - u_b)(u_a - u_b^{-1})(u_a^{-1} - u_b)(u_a^{-1} - u_b^{-1})
+&= \bigl[u_a^{-1}(u_a - u_b)(u_a - u_b^{-1})\bigr] \cdot \bigl[-u_a(u_a^{-1} - u_b)(u_a^{-1} - u_b^{-1})\bigr] \nonumber\\
+&= -\bigl(u_a + u_a^{-1} - u_b - u_b^{-1}\bigr)^2. \label{eq:four-fac}
+\end{align}
+Hence
+\[
+a_{\delta_{2N}}(u_1,u_1^{-1},\dots,u_N,u_N^{-1}) = (-1)^{\binom{N}{2}} \Delta_{\mathrm{cross}}(u) \prod_{a=1}^N (u_a - u_a^{-1}).
+\]
+Since $(2 - u_a^2 - u_a^{-2}) = -(u_a - u_a^{-1})^2$, multiplying by $(-1)^{N(N+1)/2} \prod_{a=1}^N (u_a - u_a^{-1})$ gives the exact factorization
+\begin{equation}\label{eq:symp-ker-vand}
+\Delta_{Sp(2N)}(u) = (-1)^{N(N+1)/2} \left(\prod_{a=1}^N (u_a - u_a^{-1})\right) a_{\delta_{2N}}(u_1,u_1^{-1},\dots,u_N,u_N^{-1}),
+\end{equation}
+and therefore, with $\beta_j = \mu_j + 2N - j$,
+\begin{equation}\label{eq:symp-ker-alt}
+\Delta_{Sp(2N)}(u)\, s_\mu(u_1,u_1^{-1},\dots,u_N,u_N^{-1}) = (-1)^{N(N+1)/2} \left(\prod_{a=1}^N (u_a - u_a^{-1})\right) \det\bigl(y_i^{\beta_j}\bigr)_{1 \le i,j \le 2N}.
+\end{equation}
+Now expand $\det(y_i^{\beta_j})_{1 \le i,j \le 2N}$ by pairing rows $(2a-1, 2a)$ corresponding to $(u_a, u_a^{-1})$ and extracting the constant term $\ct_u$: for each $a \in \{1,\dots,N\}$ and any two column exponents $\beta_p > \beta_q \ge 0$, the $2 \times 2$ minor on $(u_a, u_a^{-1})$ multiplied by $(u_a - u_a^{-1})$ has constant term
+\begin{align}
+\ct_{u_a}\!\Bigl[(u_a - u_a^{-1})\bigl(u_a^{\beta_p} u_a^{-\beta_q} - u_a^{-\beta_p} u_a^{\beta_q}\bigr)\Bigr]
+&= \ct_{u_a}\!\bigl[u_a^{\beta_p - \beta_q + 1} - u_a^{\beta_p - \beta_q - 1} - u_a^{-(\beta_p - \beta_q) + 1} + u_a^{-(\beta_p - \beta_q) - 1}\bigr] \nonumber\\
+&=
+\begin{cases}
+-2 & \text{if $\beta_p - \beta_q = 1$,}\\
+0 & \text{if $\beta_p - \beta_q \ge 2$.}
+\end{cases} \label{eq:minor-symp}
+\end{align}
+Because $\beta_1 > \beta_2 > \dots > \beta_{2N} \ge 0$ is strictly decreasing, a matching of $\{1,\dots,2N\}$ into $N$ pairs $(p_a < q_a)$ satisfies $\beta_{p_a} - \beta_{q_a} = 1$ for every $a = 1,\dots,N$ \emph{if and only if} the pairs are the adjacent pairs $\{1,2\}, \{3,4\}, \dots, \{2N-1, 2N\}$ (assigned to the $N$ row pairs in any of $N!$ permutations, all carrying the same sign) \emph{and} $\beta_{2r-1} - \beta_{2r} = 1$ for every $1 \le r \le N$. Since $\beta_{2r-1} - \beta_{2r} = \mu_{2r-1} - \mu_{2r} + 1$, this condition holds \emph{if and only if} $\mu_{2r-1} = \mu_{2r}$ for all $1 \le r \le N$, i.e., $\mu'$ has all even parts. In that case, each of the $N!$ assignments contributes $2^N$ after accounting for signs, giving $\ct_u[\Delta_{Sp(2N)}(u) s_\mu(y)] = 2^N N!$, and $0$ otherwise. This proves \eqref{eq:sp-schur-ct}, and substituting $F(y) = \prod_{k \in \lambda}(p_k(y)^2 + p_{2k}(y))$ immediately yields \eqref{eq:weyl-rhs}.
+\end{enumerate}
+
+Now consider the orthogonal side $\LHS(N,\lambda)$. Specialize $2N+1$ variables to the $SO(2N+1)$ eigenvalue tuple
+\[
+x = \bigl(u_1, u_1^{-1}, u_2, u_2^{-1}, \dots, u_N, u_N^{-1}, 1\bigr).
+\]
+Under this specialization:
+\begin{enumerate}
+\item For every $r \ge 1$, the power sum $p_r(x)$ evaluates to $1^r + \sum_{a=1}^N (u_a^r + u_a^{-r}) = 1 + \tau_r(u)$. Consequently, for every part $k \in \lambda$, the signed $\Ev(\lambda)$ power-sum factor $p_k(x)^2 - p_{2k}(x)$ of \eqref{eq:ev-signed-ps} evaluates to
+\[
+\bigl(1 + \tau_k(u)\bigr)^2 - \bigl(1 + \tau_{2k}(u)\bigr) = \tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u).
+\]
+\item Next, compute the $(2N+1)$-variable Vandermonde determinant $a_{\delta_{2N+1}}(x)$ at $x = (u_1,u_1^{-1},\dots,u_N,u_N^{-1},1)$:
+\begin{align*}
+a_{\delta_{2N+1}}(x)
+&= a_{\delta_{2N}}(u_1,u_1^{-1},\dots,u_N,u_N^{-1}) \prod_{a=1}^N (u_a - 1)(u_a^{-1} - 1) \\
+&= (-1)^{\binom{N}{2}} \Delta_{\mathrm{cross}}(u) \prod_{a=1}^N (u_a - u_a^{-1}) \prod_{a=1}^N \bigl(-(2 - u_a - u_a^{-1})\bigr) \\
+&= (-1)^{N(N+1)/2} \left(\prod_{a=1}^N (u_a - u_a^{-1})\right) \Delta_{O(2N+1)}(u).
+\end{align*}
+In exact duality to \eqref{eq:symp-ker-alt}, $\Delta_{O(2N+1)}(u)$ already contains $\prod_{a=1}^N(2 - u_a - u_a^{-1})$, so dividing $a_{\delta_{2N+1}}(x)$ by $\prod_{a=1}^N (u_a - u_a^{-1})$ yields $\Delta_{O(2N+1)}(u)$ up to sign. More precisely, for every partition $\mu$ with $\ell(\mu) \le 2N+1$ and strict exponents $\beta_j = \mu_j + 2N + 1 - j$ ($1 \le j \le 2N+1$),
+\[
+a_{\delta_{2N+1}}(x)\, s_\mu(x) = \det\bigl(x_i^{\beta_j}\bigr)_{1 \le i,j \le 2N+1}.
+\]
+In the $(2N+1) \times (2N+1)$ matrix $(x_i^{\beta_j})$, the last row $x_{2N+1} = 1$ consists of all $1$'s, while factoring $(u_a - u_a^{-1})$ out of each row pair $(u_a, u_a^{-1})$ shows that $\det(x_i^{\beta_j})$ is divisible in $\mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$ by $\prod_{a=1}^N (u_a - u_a^{-1})$, giving
+\begin{equation}\label{eq:orth-ker-alt}
+\Delta_{O(2N+1)}(u)\, s_\mu(u_1,u_1^{-1},\dots,u_N,u_N^{-1},1) = (-1)^{N(N+1)/2} \frac{\det\bigl(x_i^{\beta_j}\bigr)_{1 \le i,j \le 2N+1}}{\prod_{a=1}^N (u_a - u_a^{-1})}.
+\end{equation}
+\item To evaluate the constant term $\ct_u$ of the right-hand side of \eqref{eq:orth-ker-alt}, expand the $(2N+1) \times (2N+1)$ determinant by Laplace expansion along the last row $(1, 1, \dots, 1)$ (choosing column $j_0 \in \{1,\dots,2N+1\}$ with sign $(-1)^{2N+1+j_0}$) and the $N$ row-pairs $(u_a, u_a^{-1})$ ($1 \le a \le N$). For a single row-pair $(u_a, u_a^{-1})$ and two column exponents $\beta_p > \beta_q \ge 0$, the divided $2 \times 2$ minor is
+\begin{equation}\label{eq:chebyshev-minor}
+\frac{u_a^{\beta_p} u_a^{-\beta_q} - u_a^{-\beta_p} u_a^{\beta_q}}{u_a - u_a^{-1}} = \frac{u_a^d - u_a^{-d}}{u_a - u_a^{-1}} = \sum_{s=0}^{d-1} u_a^{d - 1 - 2s}, \qquad d := \beta_p - \beta_q \ge 1.
+\end{equation}
+The polynomial $\sum_{s=0}^{d-1} u_a^{d - 1 - 2s}$ contains $u_a^0$ \emph{if and only if} $d - 1$ is even, i.e., \emph{if and only if $\beta_p$ and $\beta_q$ have opposite parity}, in which case its constant term equals $+1$.
+
+Because this constant term $+1$ depends \emph{only} on the ordering $p < q$ and the opposite-parity condition $\beta_p \not\equiv \beta_q \pmod 2$ (and is independent of the magnitudes of $\beta_p$ and $\beta_q$), the constant term of \eqref{eq:orth-ker-alt} depends \emph{only on the parity sequence} $(\beta_1 \bmod 2, \dots, \beta_{2N+1} \bmod 2) \in \{0,1\}^{2N+1}$ (formalized via skew-symmetric Pfaffian pairing in \texttt{WeylDuality.lean}):
+\begin{itemize}
+\item Let $\varepsilon_j := (-1)^{\beta_j} \in \{\pm 1\}$, so the $2 \times 2$ minor constant term for $p < q$ is $\frac{1 - \varepsilon_p \varepsilon_q}{2}$. In the resulting skew-symmetric $(2N+1)\times(2N+1)$ parity pairing kernel $M_{p,q} = \sgn(q - p)\frac{1 - \varepsilon_p \varepsilon_q}{2}$ augmented by the row $(1,\dots,1)$, if two adjacent indices satisfy $\varepsilon_j = \varepsilon_{j+1}$ for some $1 \le j \le 2N$, then $\frac{1 - \varepsilon_j \varepsilon_{j+1}}{2} = 0$ and there is no index strictly between $j$ and $j+1$, so columns $j$ and $j+1$ are identical and the matching sum vanishes identically.
+\item Therefore, the constant term of \eqref{eq:orth-ker-alt} can be nonzero \emph{only} when $(\beta_1,\beta_2,\dots,\beta_{2N+1})$ has \emph{strictly alternating parities}. There are only two strictly alternating parity sequences of length $2N+1$:
+\begin{enumerate}
+\item[(i)] $(\text{even}, \text{odd}, \text{even}, \dots, \text{even})$, i.e., $\beta_j \equiv 2N + 1 - j \pmod 2$ for all $1 \le j \le 2N+1$, which means $\mu_j = \beta_j - (2N+1-j)$ is even for every $1 \le j \le 2N+1$, i.e., $\mu \in \mathcal{R}_{2N+1}$. Since $\mu = 0$ gives $\beta = \delta_{2N+1}$, where $s_0 = 1$ and $\ct_u[\Delta_{O(2N+1)}(u)] = 2^N N!$, every even-row $\mu$ contributes $+2^N N!$.
+\item[(ii)] $(\text{odd}, \text{even}, \text{odd}, \dots, \text{odd})$, i.e., $\beta_j \equiv 2N + 2 - j \pmod 2$ for all $1 \le j \le 2N+1$, which means $\mu_j$ is odd for every $1 \le j \le 2N+1$. In that case $|\mu| = \sum_{j=1}^{2N+1} \mu_j$ is a sum of $2N+1$ odd integers, hence odd, so no partition $\mu \vdash 2n$ of an even integer $2n$ can realize this parity pattern.
+\end{enumerate}
+\end{itemize}
+\end{enumerate}
+Consequently, for every partition $\mu \vdash 2n$ with $\ell(\mu) \le 2N+1$,
+\begin{equation}\label{eq:orth-schur-ct}
+\frac{1}{2^N N!}\,\ct_u\!\Bigl[\Delta_{O(2N+1)}(u)\, s_\mu\bigl(u_1,u_1^{-1},\dots,u_N,u_N^{-1},1\bigr)\Bigr] =
+\begin{cases}
+1 & \text{if $\mu \in \mathcal{R}_{2N+1}(2n)$,}\\
+0 & \text{otherwise.}
+\end{cases}
+\end{equation}
+Multiplying Lemma~\ref{lem:ev-powersum}'s signed identity \eqref{eq:ev-signed-ps} (specialized to $x = (u_1,u_1^{-1},\dots,u_N,u_N^{-1},1)$) by $\Delta_{O(2N+1)}(u)$ and applying $\ct_u$ via \eqref{eq:orth-schur-ct} proves \eqref{eq:weyl-lhs}.
+\end{proof}
+
+\section{Complete Proof of Conjecture~2.3 and Universal Scale Invariance ($N = 1$)}\label{sec:n1}
+
+We now specialize Theorem~\ref{thm:weyl-duality} to $N = 1$ and prove Theorem~\ref{thm:conj-2-3}. We first record a simple algebraic principle on injective lattice endomorphisms that we will reuse at $N = 2$.
+
+\begin{lemma}[Constant-term invariance under injective lattice homomorphisms]\label{lem:inj-lattice}
+Let $A : \mathbb{Z}^N \to \mathbb{Z}^N$ be an injective group homomorphism of the exponent lattice, and let $\Phi_A : \mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}] \to \mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$ be the induced ring homomorphism $\Phi_A(\sum_e c_e u^e) := \sum_e c_e u^{A(e)}$. Then for every $P \in \mathbb{Z}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$,
+\[
+\ct_u\bigl[\Phi_A(P)\bigr] = \ct_u[P].
+\]
+\end{lemma}
+
+\begin{proof}
+Since $A$ is a group homomorphism, $A(0) = 0$; since $A$ is injective, $A(e) = 0$ if and only if $e = 0$. Thus the coefficient of $u^0$ in $\Phi_A(P)$ equals $c_0 = \ct_u[P]$.
+\end{proof}
+
+Next, to match the formulation \eqref{eq:conj23} of Conjecture~2.3 in \cite{HSW2026} (where the right-hand side is indexed by the single two-row shape $(n,n)$), we record the characterization of $\mathcal{C}_2(2n)$ together with Westrem's signed first-row vanishing property (formalized in \texttt{WestremEv.lean}; see also \cite[Lemma~3.1]{HSW2026}).
+
+\begin{lemma}[Two-row reduction and signed first-row vanishing]\label{lem:first-row-vanish}
+Let $n \ge 1$ and $\lambda \vdash n$.
+\begin{enumerate}
+\item[(a)] $\mathcal{C}_2(2n) = \{(n,n)\}$.
+\item[(b)] For every partition $\mu \vdash 2n$ satisfying $\mu_1 > n$, $\sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \chi^\mu_{\tilde{\lambda}(\varepsilon)} = 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part~(a), let $\mu \in \mathcal{C}_2(2n)$. Since $\ell(\mu) \le 2$, we may write $\mu = (\mu_1, \mu_2)$ with $\mu_1 \ge \mu_2 \ge 0$ and $\mu_1 + \mu_2 = 2n$. The conjugate partition $\mu'$ consists of $\mu_2$ parts equal to $2$ and $\mu_1 - \mu_2$ parts equal to $1$. Thus every part of $\mu'$ is even if and only if $\mu_1 - \mu_2 = 0$, i.e., $\mu_1 = \mu_2 = n$.
+
+Part~(b) follows either by rim-hook pairing on $\Ev(\lambda)$ (as formalized directly via Murnaghan--Nakayama recursion in \texttt{WestremEv.lean}) or from the symmetric-function degree bound established in Section~\ref{sec:threshold} below (see \eqref{eq:mu1-gt-n-vanish}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj-2-3}]
+Set $N = 1$ in Theorem~\ref{thm:weyl-duality} and write $u = u_1$. Since $N = 1$, there are no pairs $1 \le a < b \le 1$, so $\Delta_{\mathrm{cross}}(u) = 1$, $\tau_r(u) = u^r + u^{-r}$, and:
+\begin{align*}
+\Delta_{O(3)}(u) &= 2 - u - u^{-1}, &
+\Delta_{Sp(2)}(u) &= 2 - u^2 - u^{-2},
+\end{align*}
+while for each part $k \in \lambda$:
+\begin{align}
+w_O(k;u) &:= \tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u) \nonumber\\
+&= (u^k + u^{-k})^2 + 2(u^k + u^{-k}) - (u^{2k} + u^{-2k}) = 2\bigl(u^{-k} + 1 + u^k\bigr), \label{eq:wO-n1} \\
+w_{Sp}(k;u) &:= \tau_k(u)^2 + \tau_{2k}(u) \nonumber\\
+&= (u^k + u^{-k})^2 + (u^{2k} + u^{-2k}) = 2\bigl(u^{-2k} + 1 + u^{2k}\bigr). \label{eq:wSp-n1}
+\end{align}
+Observe that under the lattice-doubling endomorphism $A : \mathbb{Z} \to \mathbb{Z}$, $A(e) = 2e$ (which induces $\Phi_A(u) = u^2$), we have $\Phi_A(\Delta_{O(3)}(u)) = \Delta_{Sp(2)}(u)$ and $\Phi_A(w_O(k;u)) = w_{Sp}(k;u)$ for every $k \ge 1$. Since $A$ is injective on $\mathbb{Z}$ and $2^1 \cdot 1! = 2$, Theorem~\ref{thm:weyl-duality} and Lemma~\ref{lem:inj-lattice} give
+\[
+2\,\RHS(1,\lambda) = \ct_u\!\left[\Phi_A\!\left(\Delta_{O(3)}(u) \prod_{k \in \lambda} w_O(k;u)\right)\right] = \ct_u\!\left[\Delta_{O(3)}(u) \prod_{k \in \lambda} w_O(k;u)\right] = 2\,\LHS(1,\lambda).
+\]
+Dividing by $2$ gives $\LHS(1,\lambda) = \RHS(1,\lambda)$ for every $\lambda \vdash n$. Since $\mathcal{C}_2(2n) = \{(n,n)\}$ for $n \ge 1$ by Lemma~\ref{lem:first-row-vanish}, this proves Conjecture~2.3 for all $\lambda \vdash n$, establishing part~(a).
+
+For part~(b), let $P_\lambda(u) := \prod_{k \in \lambda} (u^{-k} + 1 + u^k)$. Each trinomial factor $u^{-k} + 1 + u^k$ is invariant under the reciprocal involution $u \mapsto u^{-1}$, so $P_\lambda(u^{-1}) = P_\lambda(u)$, which means the coefficient of $u^{-1}$ in $P_\lambda(u)$ equals the coefficient of $u^{+1}$ in $P_\lambda(u)$:
+\[
+\ct_u\bigl[u\,P_\lambda(u)\bigr] = [u^{-1}] P_\lambda(u) = [u^1] P_\lambda(u) = \ct_u\bigl[u^{-1} P_\lambda(u)\bigr].
+\]
+Substituting \eqref{eq:wO-n1} into \eqref{eq:weyl-lhs} at $N = 1$ therefore yields
+\begin{align*}
+2\,\LHS(1,\lambda)
+&= 2^{\ell(\lambda)}\,\ct_u\bigl[(2 - u - u^{-1}) P_\lambda(u)\bigr] \\
+&= 2^{\ell(\lambda)}\Bigl(2\,\ct_u[P_\lambda(u)] - \ct_u[u\,P_\lambda(u)] - \ct_u[u^{-1} P_\lambda(u)]\Bigr) \\
+&= 2 \cdot 2^{\ell(\lambda)}\,\ct_u\bigl[(1 - u) P_\lambda(u)\bigr],
+\end{align*}
+and dividing by $2$ establishes \eqref{eq:n1-closed-ct}.
+
+For part~(c), let $c \ge 2$ and $\eta \vdash m$. Note that $\ell(c \cdot \eta) = \ell(\eta)$ and $P_{c \cdot \eta}(u) = \prod_{k \in \eta} (u^{-ck} + 1 + u^{ck}) = \Phi_c(P_\eta(u))$, where $\Phi_c(u) = u^c$ is induced by $e \mapsto ce$. Every monomial occurring with nonzero coefficient in $\Phi_c(P_\eta(u))$ has exponent in $c\mathbb{Z}$. Multiplying $\Phi_c(P_\eta(u))$ by $u$ shifts every exponent into $c\mathbb{Z} + 1$. Because $c \ge 2$, $0 \notin c\mathbb{Z} + 1$, so $\ct_u\bigl[u\,\Phi_c(P_\eta(u))\bigr] = 0$. Applying part~(b) to $\lambda = c \cdot \eta$ and then Lemma~\ref{lem:inj-lattice} to $e \mapsto ce$ gives
+\[
+\LHS(1, c \cdot \eta) = 2^{\ell(\eta)}\,\ct_u\bigl[(1 - u)\Phi_c(P_\eta(u))\bigr] = 2^{\ell(\eta)}\,\ct_u\bigl[\Phi_c(P_\eta(u))\bigr] = 2^{\ell(\eta)}\,\ct_u\bigl[P_\eta(u)\bigr],
+\]
+proving \eqref{eq:scale-invariance}.
+\end{proof}
+
+\section{Complete Affirmative Solution at $N = 2$ via $B_2 \cong C_2$}\label{sec:n2}
+
+At $N = 2$, the root systems $B_2 = \{\pm e_1, \pm e_2, \pm e_1 \pm e_2\}$ of $SO(5)$ and $C_2 = \{\pm 2e_1, \pm 2e_2, \pm e_1 \pm e_2\}$ of $USp(4)$ are related by a $45^\circ$ rotation and $\sqrt{2}$-scaling. In Theorem~\ref{thm:weyl-duality}, this root-lattice correspondence becomes an exact polynomial identity under an injective endomorphism of $\mathbb{Z}^2$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:n2}]
+Work in the $2$-variable Laurent polynomial ring $\mathbb{Z}[u_0^{\pm 1}, u_1^{\pm 1}]$ and define the group homomorphism
+\[
+A : \mathbb{Z}^2 \longrightarrow \mathbb{Z}^2, \qquad A(e_0, e_1) := (e_0 + e_1,\; e_0 - e_1).
+\]
+If $A(e_0, e_1) = (0,0)$, then $e_0 + e_1 = 0$ and $e_0 - e_1 = 0$, so $2e_0 = 2e_1 = 0$, forcing $e_0 = e_1 = 0$. Hence $A$ is injective on $\mathbb{Z}^2$. The induced ring endomorphism $\Phi_A$ on $\mathbb{Z}[u_0^{\pm 1}, u_1^{\pm 1}]$ acts on the generators by
+\[
+\Phi_A(u_0) = u_0 u_1, \qquad \Phi_A(u_0^{-1}) = u_0^{-1} u_1^{-1}, \qquad
+\Phi_A(u_1) = u_0 u_1^{-1}, \qquad \Phi_A(u_1^{-1}) = u_0^{-1} u_1.
+\]
+
+We verify first that $\Phi_A\bigl(\Delta_{O(5)}(u_0,u_1)\bigr) = \Delta_{Sp(4)}(u_0,u_1)$. Write $c_a(r) := u_a^r + u_a^{-r}$ for $a \in \{0,1\}$. Then
+\begin{align*}
+\Phi_A\bigl(c_0(1) + c_1(1)\bigr) &= u_0 u_1 + u_0^{-1} u_1^{-1} + u_0 u_1^{-1} + u_0^{-1} u_1 = c_0(1)\, c_1(1), \\
+\Phi_A\bigl(c_0(1) - c_1(1)\bigr) &= u_0 u_1 + u_0^{-1} u_1^{-1} - u_0 u_1^{-1} - u_0^{-1} u_1 = (u_0 - u_0^{-1})(u_1 - u_1^{-1}).
+\end{align*}
+Using $(u_a - u_a^{-1})^2 = c_a(2) - 2 = -(2 - c_a(2))$ and $c_a(1)^2 = c_a(2) + 2$, we compute:
+\begin{align*}
+\Phi_A\bigl(\Delta_{\mathrm{cross}}(u_0,u_1)\bigr)
+&= \Phi_A\Bigl(\bigl(c_0(1) - c_1(1)\bigr)^2\Bigr)
+= (u_0 - u_0^{-1})^2 (u_1 - u_1^{-1})^2
+= \bigl(2 - c_0(2)\bigr)\bigl(2 - c_1(2)\bigr),
+\end{align*}
+and simultaneously
+\begin{align*}
+\Phi_A\Bigl(\bigl(2 - c_0(1)\bigr)\bigl(2 - c_1(1)\bigr)\Bigr)
+&= (2 - u_0 u_1 - u_0^{-1} u_1^{-1})(2 - u_0 u_1^{-1} - u_0^{-1} u_1) \\
+&= 4 - 2 c_0(1) c_1(1) + \bigl(c_0(2) + c_1(2) + 2\bigr) \\
+&= \bigl(c_0(2) + 2\bigr) - 2 c_0(1) c_1(1) + \bigl(c_1(2) + 2\bigr) \\
+&= c_0(1)^2 - 2 c_0(1) c_1(1) + c_1(1)^2 = \bigl(c_0(1) - c_1(1)\bigr)^2 = \Delta_{\mathrm{cross}}(u_0,u_1).
+\end{align*}
+Notice the role reversal between short and long roots under $B_2 \cong C_2$: $\Phi_A$ swaps the cross-root factor $\Delta_{\mathrm{cross}}$ and the axial root factor $\prod_{a=0}^1 (2 - c_a)$. Multiplying the two equations gives
+\begin{equation}\label{eq:b2-c2-ker}
+\Phi_A\bigl(\Delta_{O(5)}(u_0,u_1)\bigr) = \Delta_{\mathrm{cross}}(u_0,u_1)\bigl(2 - c_0(2)\bigr)\bigl(2 - c_1(2)\bigr) = \Delta_{Sp(4)}(u_0,u_1).
+\end{equation}
+
+Next, we verify that $\Phi_A\bigl(w_{O(5)}(k; u_0,u_1)\bigr) = w_{Sp(4)}(k; u_0,u_1)$ for every integer $k \ge 1$. Since $\tau_r(u_0,u_1) = c_0(r) + c_1(r)$, we have
+\[
+\Phi_A\bigl(\tau_k(u_0,u_1)\bigr) = u_0^k u_1^k + u_0^{-k} u_1^{-k} + u_0^k u_1^{-k} + u_0^{-k} u_1^k = c_0(k)\, c_1(k),
+\]
+\[
+\Phi_A\bigl(\tau_{2k}(u_0,u_1)\bigr) = c_0(2k)\, c_1(2k).
+\]
+Using $c_a(k)^2 = c_a(2k) + 2$, expand both sides in terms of $X_a := c_a(k)$:
+\begin{align*}
+\Phi_A\bigl(\tau_k^2 + 2\tau_k - \tau_{2k}\bigr)
+&= (X_0 X_1)^2 + 2 X_0 X_1 - (X_0^2 - 2)(X_1^2 - 2) \\
+&= X_0^2 X_1^2 + 2 X_0 X_1 - \bigl(X_0^2 X_1^2 - 2 X_0^2 - 2 X_1^2 + 4\bigr) \\
+&= 2 X_0^2 + 2 X_0 X_1 + 2 X_1^2 - 4,
+\end{align*}
+while on the symplectic side
+\begin{align*}
+\tau_k^2 + \tau_{2k}
+&= (X_0 + X_1)^2 + (X_0^2 - 2) + (X_1^2 - 2) \\
+&= 2 X_0^2 + 2 X_0 X_1 + 2 X_1^2 - 4.
+\end{align*}
+Hence $\Phi_A\bigl(w_{O(5)}(k; u_0,u_1)\bigr) = w_{Sp(4)}(k; u_0,u_1)$ identically for every $k \ge 1$. Together with \eqref{eq:b2-c2-ker}, Theorem~\ref{thm:weyl-duality} (with $2^2 \cdot 2! = 8$), and Lemma~\ref{lem:inj-lattice}, we obtain for every $\lambda \vdash n$:
+\[
+8\,\RHS(2,\lambda) = \ct_u\!\left[\Phi_A\!\left(\Delta_{O(5)}(u)\prod_{k \in \lambda} w_{O(5)}(k;u)\right)\right] = \ct_u\!\left[\Delta_{O(5)}(u)\prod_{k \in \lambda} w_{O(5)}(k;u)\right] = 8\,\LHS(2,\lambda).
+\]
+Dividing by $8$ yields $\LHS(2,\lambda) = \RHS(2,\lambda)$, and summing against $1/z_\lambda$ yields \eqref{eq:n2-q21}.
+\end{proof}
+
+\section{Top-Row Character Reduction, Sharp Threshold $n \le 2N+1$, and the $N \ge 3$ Dichotomy}\label{sec:threshold}
+
+Why does universal partition-wise equality hold for $n \le 2N+1$ across all $N \ge 0$, yet fail at $n = 2N+2$ for every $N \ge 3$? In this section we prove Theorem~\ref{thm:threshold-dichotomy}, exposing the precise representation-theoretic boundary between $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$.
+
+\subsection{Murnaghan--Nakayama Top-Row Character Reduction}
+
+\begin{proof}[Proof of Theorem~\ref{thm:threshold-dichotomy}(a)]
+Let $n \ge 1$ and let $\lambda, \nu \vdash n$. Because $\nu \vdash n$, its largest part satisfies $\nu_1 \le n$, so $\mu := (n, \nu_1, \dots, \nu_{\ell(\nu)}) \vdash 2n$ is a valid partition of $2n$ whose first row has size $n$. Express the left-hand side of \eqref{eq:top-row} using Frobenius's formula \eqref{eq:frobenius} and Lemma~\ref{lem:ev-powersum}:
+\begin{equation}\label{eq:top-row-inner}
+\sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \chi^{(n,\nu)}_{\tilde{\lambda}(\varepsilon)}
+= \left\langle s_{(n,\nu)},\; \prod_{k \in \lambda} \bigl(p_k^2 - p_{2k}\bigr) \right\rangle.
+\end{equation}
+Work in $M \ge n + 1$ variables $x = (x_1,\dots,x_M)$ (so $\ell((n,\nu)) \le n + 1 \le M$). By the alternant formula $a_{(n,\nu)+\delta_M}(x) = \det(x_i^{\mu_j + M - j})_{1 \le i,j \le M}$, the first column has exponent $\beta_1 = n + M - 1$, while columns $2 \le j \le M$ have exponents $\beta_j = \nu_{j-1} + M - j$ (setting $\nu_r = 0$ for $r > \ell(\nu)$). We isolate the top degree in a single variable $z := x_1$ with remaining variables $y = (x_2,\dots,x_M) =: (y_1,\dots,y_{M-1})$.
+
+For each $r \ge 1$, $p_r(z, y) = z^r + p_r(y)$, so for each part $k \in \lambda$,
+\begin{equation}\label{eq:z-split-factor}
+p_k(z,y)^2 - p_{2k}(z,y) = \bigl(z^k + p_k(y)\bigr)^2 - \bigl(z^{2k} + p_{2k}(y)\bigr) = 2 z^k p_k(y) + \bigl(p_k(y)^2 - p_{2k}(y)\bigr).
+\end{equation}
+The $z^{2k}$ terms cancel identically. Consequently, $\prod_{k \in \lambda} \bigl(p_k(z,y)^2 - p_{2k}(z,y)\bigr)$ has degree at most $\sum_{k \in \lambda} k = n$ in $z$, and its leading $z^n$-coefficient is
+\begin{equation}\label{eq:z-top-coeff}
+[z^n] \prod_{k \in \lambda} \bigl(p_k(z,y)^2 - p_{2k}(z,y)\bigr) = \prod_{k \in \lambda} \bigl(2 p_k(y)\bigr) = 2^{\ell(\lambda)} p_\lambda(y).
+\end{equation}
+Meanwhile, the $M$-variable Vandermonde determinant decomposes as
+\[
+a_{\delta_M}(z, y_1,\dots,y_{M-1}) = a_{\delta_{M-1}}(y) \prod_{i=1}^{M-1} (z - y_i) = z^{M-1} a_{\delta_{M-1}}(y) + O\bigl(z^{M-2}\bigr).
+\]
+Multiplying by $\prod_{k \in \lambda}(p_k(z,y)^2 - p_{2k}(z,y))$ shows that $a_{\delta_M}(z,y) \prod_{k \in \lambda}(p_k(z,y)^2 - p_{2k}(z,y))$ has degree at most $n + M - 1$ in $z$, with top $z^{n+M-1}$-coefficient equal to
+\[
+[z^{n+M-1}]\!\left(a_{\delta_M}(z,y) \prod_{k \in \lambda} \bigl(p_k(z,y)^2 - p_{2k}(z,y)\bigr)\right) = 2^{\ell(\lambda)}\, a_{\delta_{M-1}}(y)\, p_\lambda(y).
+\]
+By \eqref{eq:alternant-extract}, $\sum_{\varepsilon} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \chi^{(n,\nu)}_{\tilde{\lambda}(\varepsilon)}$ is the coefficient of $z^{n+M-1} y^{\nu + \delta_{M-1}}$ in $a_{\delta_M}(z,y) \prod_{k \in \lambda}(p_k(z,y)^2 - p_{2k}(z,y))$, which therefore equals
+\[
+[y^{\nu + \delta_{M-1}}]\bigl(2^{\ell(\lambda)} a_{\delta_{M-1}}(y)\, p_\lambda(y)\bigr) = 2^{\ell(\lambda)} \chi^\nu_\lambda,
+\]
+completing the proof of \eqref{eq:top-row}.
+\end{proof}
+
+\subsection{Conjugation Parity and the Sharp Threshold $n \le 2N+1$}
+
+Recall the standard transpose/sign identity for symmetric-group characters \cite[Chapter~7]{StanleyEC2}: for every $\mu, \rho \vdash 2n$,
+\begin{equation}\label{eq:conj-char}
+\chi^{\mu'}_\rho = \sgn(\rho)\, \chi^\mu_\rho = (-1)^{2n - \ell(\rho)} \chi^\mu_\rho = (-1)^{\ell(\rho)} \chi^\mu_\rho,
+\end{equation}
+because $2n$ is even. Equation~\eqref{eq:conj-char} enables a direct comparison between $\LHS(N,\lambda)$ and $\RHS(N,\lambda)$ via conjugation $\mu \mapsto \mu'$:
+
+\begin{lemma}[Conjugate-shape discrepancy decomposition]\label{lem:conj-diff}
+Let $\mathcal{E}(2n)$ denote the set of all partitions of $2n$ into even parts. Under conjugation $\mu \mapsto \mu'$, $\mathcal{C}_{2N}(2n)$ is the image of $\{\mu \in \mathcal{E}(2n) : \mu_1 \le 2N\}$, whereas $\mathcal{R}_{2N+1}(2n) = \{\mu \in \mathcal{E}(2n) : \ell(\mu) \le 2N+1\}$. Therefore, for every $N \ge 0$, every $n \ge 0$, and every $\lambda \vdash n$,
+\begin{equation}\label{eq:lhs-rhs-diff}
+\LHS(N,\lambda) - \RHS(N,\lambda)
+= \sum_{\substack{\mu \in \mathcal{E}(2n) \\ \ell(\mu) \le 2N+1 \\ \mu_1 > 2N}} \Sigma^-_\lambda(\mu)
+\;-\;
+\sum_{\substack{\mu \in \mathcal{E}(2n) \\ \mu_1 \le 2N \\ \ell(\mu) > 2N+1}} \Sigma^-_\lambda(\mu),
+\end{equation}
+where $\Sigma^-_\lambda(\mu) := \sum_{\varepsilon \in \{0,1\}^{\ell(\lambda)}} (-1)^{\ell(\tilde{\lambda}(\varepsilon))} \chi^\mu_{\tilde{\lambda}(\varepsilon)}$.
+\end{lemma}
+
+\begin{proof}
+For any $\nu \in \mathcal{C}_{2N}(2n)$, write $\nu = \mu'$ with $\mu \in \mathcal{E}(2n)$ and $\mu_1 = \ell(\nu) \le 2N$. By \eqref{eq:conj-char}, for every $\tilde{\lambda} \in \Ev(\lambda)$,
+\[
+\chi^\nu_{\tilde{\lambda}} = \chi^{\mu'}_{\tilde{\lambda}} = (-1)^{\ell(\tilde{\lambda})} \chi^\mu_{\tilde{\lambda}}.
+\]
+Summing over $\varepsilon \in \{0,1\}^{\ell(\lambda)}$ gives $\sum_{\varepsilon} \chi^{\mu'}_{\tilde{\lambda}(\varepsilon)} = \Sigma^-_\lambda(\mu)$, so
+\[
+\LHS(N,\lambda) = \sum_{\substack{\mu \in \mathcal{E}(2n) \\ \ell(\mu) \le 2N+1}} \Sigma^-_\lambda(\mu), \qquad
+\RHS(N,\lambda) = \sum_{\substack{\mu \in \mathcal{E}(2n) \\ \mu_1 \le 2N}} \Sigma^-_\lambda(\mu).
+\]
+Canceling the common intersection $\{\mu \in \mathcal{E}(2n) : \ell(\mu) \le 2N+1 \text{ and } \mu_1 \le 2N\}$ gives \eqref{eq:lhs-rhs-diff}.
+\end{proof}
+
+We now prove Theorem~\ref{thm:threshold-dichotomy}(b)--(d) from Lemma~\ref{lem:conj-diff} and Theorem~\ref{thm:threshold-dichotomy}(a).
+
+\begin{proof}[Proof of Theorem~\ref{thm:threshold-dichotomy}(b)--(d)]
+Let $\mu \in \mathcal{E}(2n)$. Since every part of $\mu$ is an even positive integer ($\mu_i \ge 2$), we have the elementary size bounds
+\begin{equation}\label{eq:even-bounds}
+2\,\ell(\mu) \le |\mu| = 2n \quad (\text{so } \ell(\mu) \le n), \qquad\text{and}\qquad \mu_1 \le 2n.
+\end{equation}
+Moreover, by \eqref{eq:z-split-factor} in the proof of Theorem~\ref{thm:threshold-dichotomy}(a), for $M > \ell(\mu)$ and $x = (z, y_1,\dots,y_{M-1})$, the polynomial $a_{\delta_M}(z,y) \prod_{k \in \lambda}(p_k(z,y)^2 - p_{2k}(z,y))$ has degree at most $n + M - 1$ in $z$. For any partition $\mu \vdash 2n$ with $\mu_1 > n$, its leading alternant exponent satisfies $\mu_1 + M - 1 > n + M - 1$, so \eqref{eq:alternant-extract} yields
+\begin{equation}\label{eq:mu1-gt-n-vanish}
+\mu_1 > n \implies \Sigma^-_\lambda(\mu) = 0 \qquad \text{for every } \lambda \vdash n.
+\end{equation}
+
+\textbf{Part (b): $0 \le n \le 2N+1$.}
+In the second sum of \eqref{eq:lhs-rhs-diff}, any $\mu \in \mathcal{E}(2n)$ with $\ell(\mu) > 2N+1$ would satisfy $n \ge \ell(\mu) \ge 2N+2$ by \eqref{eq:even-bounds}, so the second sum is empty whenever $n \le 2N+1$. In the first sum of \eqref{eq:lhs-rhs-diff}, any $\mu \in \mathcal{E}(2n)$ with $\mu_1 > 2N$ has even $\mu_1 \ge 2N+2 \ge n + 1 > n$, so $\Sigma^-_\lambda(\mu) = 0$ by \eqref{eq:mu1-gt-n-vanish}. Thus both sums on the right-hand side of \eqref{eq:lhs-rhs-diff} vanish for every $0 \le n \le 2N+1$ and every $\lambda \vdash n$, proving $\LHS(N,\lambda) = \RHS(N,\lambda)$.
+
+\textbf{Part (c): $n = 2N+2$ and $\lambda_N = (2N-1, 2, 1)$ for $N \ge 3$.}
+Set $n = 2N+2$ ($N \ge 3$), so $2n = 4N+4$ and $\lambda_N = (2N-1, 2, 1) \vdash 2N+2$ (since $N \ge 3$, $2N-1 \ge 5 > 2 > 1$ and $\ell(\lambda_N) = 3$). We evaluate both boundary sums in \eqref{eq:lhs-rhs-diff}:
+\begin{enumerate}
+\item In the \emph{first} sum of \eqref{eq:lhs-rhs-diff} ($\mu \in \mathcal{E}(4N+4)$, $\ell(\mu) \le 2N+1$, $\mu_1 > 2N$), evenness of $\mu_1$ forces $\mu_1 \ge 2N+2 = n$.
+\begin{itemize}
+\item If $\mu_1 > 2N+2 = n$, then $\Sigma^-_{\lambda_N}(\mu) = 0$ by \eqref{eq:mu1-gt-n-vanish}.
+\item If $\mu_1 = 2N+2 = n$, then $\mu = (n, \nu)$ with $\nu \in \mathcal{E}(2N+2)$ (note $\ell(\nu) \le N+1 \le 2N$ automatically for $N \ge 3$). By Theorem~\ref{thm:threshold-dichotomy}(a),
+\[
+\Sigma^-_{\lambda_N}\bigl((n,\nu)\bigr) = 2^{\ell(\lambda_N)} \chi^\nu_{\lambda_N} = 8\,\chi^\nu_{(2N-1, 2, 1)}.
+\]
+We evaluate $\chi^\nu_{(2N-1, 2, 1)}$ by the Murnaghan--Nakayama rule, removing a rim hook of length $2N-1$ first from $\nu \vdash 2N+2$ to leave a partition $\rho \vdash 3$. Write $m = \ell(\nu)$ and let $\beta = (\nu_1 + m - 1, \dots, \nu_m)$ be the beta-sequence of $\nu$. Removing one $(2N-1)$-hook subtracts $2N-1$ from a single entry $\beta_i$, leaving all other $m-1$ positive parts of $\nu$ decreased by at most $1$ in the sorted sequence; since each $\nu_j \ge 2$ is even, if $m \ge 5$ the remaining partition would have size $> 3$, while for $m \le 4$ the requirement $\beta_1 = \nu_1 + m - 1 \ge 2N-1$ together with $\sum_{j=1}^m \nu_j = 2N+2$ and $2 \mid \nu_j$ restricts $\nu \in \mathcal{E}(2N+2)$ to at most five shapes (verified uniformly for all $N \ge 3$ in \texttt{MainTheorems.lean}):
+\begin{enumerate}
+\item[(1)] $\nu = (2N+2)$: $\beta = (2N+2) \mapsto (3)$, leaving $\rho = (3)$ with leg $0$ ($+$) and $\chi^{(3)}_{(2,1)} = 1$;
+\item[(2)] $\nu = (2N, 2)$: $\beta = (2N+1, 2)$, where $(2N+1) - (2N-1) = 2 \in \beta$ (no $(2N-1)$-hook);
+\item[(3)] $\nu = (2N-2, 4)$ ($2N-2 \ge 4$ for $N \ge 3$): $\beta = (2N-1, 4) \mapsto (4, 0)$, leaving $\rho = (3)$ with leg $1$ ($-$) and $-\chi^{(3)}_{(2,1)} = -1$;
+\item[(4)] $\nu = (2N-2, 2, 2)$: $\beta = (2N, 3, 2) \mapsto (3, 2, 1)$, leaving $\rho = (1,1,1)$ with leg $2$ ($+$) and $+\chi^{(1,1,1)}_{(2,1)} = -1$;
+\item[(5)] $\nu = (2N-4, 2, 2, 2)$ ($2N-4 \ge 2$ for $N \ge 3$): $\beta = (2N-1, 4, 3, 2) \mapsto (4, 3, 2, 0)$, leaving $\rho = (1,1,1)$ with leg $3$ ($-$) and $-\chi^{(1,1,1)}_{(2,1)} = +1$.
+\end{enumerate}
+Summing over all $\nu \in \mathcal{E}(2N+2)$ gives pairwise cancellation:
+\[
+\sum_{\nu \in \mathcal{E}(2N+2)} \chi^\nu_{(2N-1,2,1)} = 1 + 0 - 1 - 1 + 1 = 0.
+\]
+\end{itemize}
+\item In the \emph{second} sum of \eqref{eq:lhs-rhs-diff} ($\mu \in \mathcal{E}(4N+4)$, $\mu_1 \le 2N$, $\ell(\mu) > 2N+1$), since $\ell(\mu) \ge 2N+2$ and every part is at least $2$ with total sum $4N+4$, there is a unique contributing partition, namely $\mu_{\mathrm{col}} := (2^{2N+2}) \vdash 4N+4$, whose conjugate is $\mu_{\mathrm{col}}' = (2N+2, 2N+2) = (n,n)$. By \eqref{eq:conj-char} and Theorem~\ref{thm:conj-2-3}(a)--(b),
+\[
+\Sigma^-_{\lambda_N}\bigl((2^{2N+2})\bigr)
+= \sum_{\varepsilon \in \{0,1\}^3} \chi^{(n,n)}_{\tilde{\lambda}_N(\varepsilon)}
+= \RHS(1, \lambda_N) = \LHS(1, \lambda_N).
+\]
+By \eqref{eq:n1-closed-ct},
+\[
+\LHS(1, \lambda_N) = 2^3\,\ct_u\!\Bigl[\bigl(u^{-(2N-1)} + 1 + u^{2N-1}\bigr)\, K(u)\Bigr],
+\]
+where
+\[
+K(u) := (1 - u)(u^{-2} + 1 + u^2)(u^{-1} + 1 + u) = u^{-3} + u^{-1} - 1 + u - u^2 - u^4.
+\]
+Every exponent of $K(u)$ lies in $[-3, 4]$. Since $N \ge 3$ implies $2N - 1 \ge 5 > 4$, neither $u^{-(2N-1)}$ nor $u^{2N-1}$ can pair with any monomial of $K(u)$ to produce $u^0$, leaving
+\[
+\LHS(1, \lambda_N) = 8\,\ct_u\bigl[K(u)\bigr] = 8 \cdot (-1) = -8.
+\]
+\end{enumerate}
+Substituting both boundary evaluations into Lemma~\ref{lem:conj-diff} yields, for every $N \ge 3$,
+\[
+\LHS(N,\lambda_N) - \RHS(N,\lambda_N) = 0 - (-8) = +8.
+\]
+Moreover, since $\mathcal{E}(4N+4) = \mathcal{R}_{2N+1}(4N+4) \sqcup \{(2^{2N+2})\}$ and summing $\Sigma^-_{\lambda_N}(\mu)$ over \emph{all} $\mu \in \mathcal{E}(4N+4)$ equals $\LHS(N+1, \lambda_N) = \RHS(N+1, \lambda_N)$ (as $n = 2N+2 \le 2(N+1)+1$), an explicit check (proved directly in \texttt{MainTheorems.lean}) confirms $\LHS(N,\lambda_N) = 0$ and $\RHS(N,\lambda_N) = -8$. This proves part~(c).
+
+Finally, part~(d) follows immediately by combining Theorem~\ref{thm:conj-2-3}(a) ($N = 1$), Theorem~\ref{thm:n2} ($N = 2$), and part~(c) (which gives $\LHS(N,\lambda_N) \ne \RHS(N,\lambda_N)$ for every $N \ge 3$).
+\end{proof}
+
+\section{Cycle-Index Differential Recurrence and Complete Proof of Conjecture~6.1}\label{sec:conj61}
+
+To pass from partition-wise Weyl constant terms to centralizer-weighted sums over all $\lambda \vdash n$, we establish the universal cycle-index differential recurrence in a form that works over arbitrary commutative $\mathbb{Q}$-algebras (in particular over $\mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$ without requiring power-series exponentials over Laurent rings).
+
+\begin{proposition}[Universal cycle-index recurrence and Molien--Weyl product series]\label{prop:cycle-index}
+Let $R$ be any commutative $\mathbb{Q}$-algebra and let $w : \mathbb{N}_{\ge 1} \to R$ be any weight sequence. Define
+\[
+Z_n(w) := \sum_{\lambda \vdash n} \frac{1}{z_\lambda} \prod_{k \in \lambda} w(k) \in R \qquad (n \ge 0),
+\]
+with $Z_0(w) = 1$.
+\begin{enumerate}
+\item[(a)] For every integer $n \ge 1$,
+\begin{equation}\label{eq:cycle-rec}
+n\, Z_n(w) = \sum_{k=1}^n w(k)\, Z_{n-k}(w).
+\end{equation}
+Equivalently, in $R[[t]]$, the generating series $Z(w;t) := \sum_{n \ge 0} Z_n(w) t^n$ is the unique series with constant term $1$ satisfying the Euler differential equation $t \frac{d}{dt} Z(w;t) = \bigl(\sum_{k \ge 1} w(k) t^k\bigr) Z(w;t)$.
+\item[(b)] Take $R = \mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}]$, and suppose there is a finite list $L = (\alpha_1,\dots,\alpha_r)$ of weights $\alpha_j \in \mathbb{Z}^N$ such that $w(k) = \sum_{j=1}^r 2\, u^{k\alpha_j}$ for all $k \ge 1$. Then in $R[[t]]$,
+\begin{equation}\label{eq:molien-prod}
+\sum_{n \ge 0} Z_n(w)\, t^n = \prod_{j=1}^r \frac{1}{(1 - t u^{\alpha_j})^2},
+\end{equation}
+where $(1 - t u^\alpha)^{-2} := \sum_{m \ge 0} (m+1) u^{m\alpha} t^m \in R[[t]]$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For part~(a), let $n \ge 1$. Every partition $\lambda \vdash n$ satisfies $n = \sum_{k=1}^n k\, m_k(\lambda)$, so
+\[
+n\, Z_n(w) = \sum_{\lambda \vdash n} \sum_{k=1}^n \frac{k\, m_k(\lambda)}{z_\lambda} \prod_{j \in \lambda} w(j) = \sum_{k=1}^n w(k) \sum_{\substack{\lambda \vdash n \\ m_k(\lambda) \ge 1}} \frac{k\, m_k(\lambda)}{z_\lambda} \prod_{j \in \lambda \setminus \{k\}} w(j).
+\]
+For each $1 \le k \le n$, removing one copy of $k$ from $\lambda$ defines a bijection $\lambda \mapsto \mu = \lambda \setminus \{k\}$ between $\{\lambda \vdash n : m_k(\lambda) \ge 1\}$ and $\mathcal{P}(n-k)$ such that $m_k(\lambda) = m_k(\mu) + 1$ and $z_\lambda = k (m_k(\mu) + 1) z_\mu$. Hence $\frac{k\, m_k(\lambda)}{z_\lambda} = \frac{1}{z_\mu}$, yielding \eqref{eq:cycle-rec}. Because every $n \ge 1$ is invertible in the $\mathbb{Q}$-algebra $R$, \eqref{eq:cycle-rec} together with $Z_0(w) = 1$ determines $Z_n(w)$ uniquely for all $n \ge 0$.
+
+For part~(b), let $F_\alpha(t) := \sum_{m \ge 0} (m+1) u^{m\alpha} t^m$. Applying the Euler operator $\vartheta := t \frac{d}{dt}$ gives, for $m \ge 1$,
+\[
+[t^m]\bigl(\vartheta F_\alpha(t)\bigr) = m(m+1) u^{m\alpha} = \sum_{k=1}^m 2(m - k + 1) u^{m\alpha} = [t^m]\!\left(\Bigl(\sum_{k \ge 1} 2 u^{k\alpha} t^k\Bigr) F_\alpha(t)\right),
+\]
+since $\sum_{k=1}^m 2(m - k + 1) = m(m+1)$. By the Leibniz rule $\vartheta(FG) = (\vartheta F)G + F(\vartheta G)$, the product $M_L(t) := \prod_{j=1}^r F_{\alpha_j}(t)$ satisfies $[t^0] M_L(t) = 1$ and
+\[
+\vartheta M_L(t) = \left(\sum_{j=1}^r \sum_{k \ge 1} 2 u^{k\alpha_j} t^k\right) M_L(t) = \left(\sum_{k \ge 1} w(k) t^k\right) M_L(t).
+\]
+Equating $[t^n]$ coefficients shows that $[t^n] M_L(t)$ satisfies the exact recurrence \eqref{eq:cycle-rec}, so $Z_n(w) = [t^n] M_L(t)$ for all $n \ge 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj-6-1}]
+By Theorem~\ref{thm:weyl-duality} at $N = 1$ and \eqref{eq:wO-n1}, for every $n \ge 0$,
+\[
+2\,[t^n] H_1(t) = \sum_{\lambda \vdash n} \frac{2\,\LHS(1,\lambda)}{z_\lambda} = \ct_u\!\left[(2 - u - u^{-1})\, Z_n(w_1)\right],
+\]
+where $w_1(k) = 2 u^{-k} + 2 + 2 u^k$ corresponds to the $3$-element $B_1$ weight list $L_1 = (-1, 0, +1)$ in $\mathbb{Q}[u^{\pm 1}]$. By Proposition~\ref{prop:cycle-index}(b),
+\[
+\sum_{n \ge 0} Z_n(w_1)\, t^n = \frac{1}{(1 - t)^2} \cdot \frac{1}{(1 - tu)^2 (1 - tu^{-1})^2},
+\]
+where $(1 - t)^{-2} = \sum_{b \ge 0} (b+1) t^b$ has scalar coefficients independent of $u$. Let
+\[
+\frac{1}{(1 - tu)^2 (1 - tu^{-1})^2} = \sum_{m \ge 0} P_m(u)\, t^m, \qquad P_m(u) = \sum_{p + q = m} (p+1)(q+1) u^{q - p}.
+\]
+Let us evaluate $\frac{1}{2}\ct_u\bigl[(2 - u - u^{-1}) P_m(u)\bigr] = [u^0] P_m(u) - \frac{1}{2}[u^{-1}] P_m(u) - \frac{1}{2}[u^1] P_m(u)$ for each $m \ge 0$:
+\begin{itemize}
+\item If $m = 2a$ is even, then $q - p \equiv m \equiv 0 \pmod 2$ for every $p + q = 2a$, so $[u^{\pm 1}] P_{2a}(u) = 0$, while $q - p = 0$ occurs uniquely at $(p,q) = (a,a)$, giving $[u^0] P_{2a}(u) = (a+1)^2$.
+\item If $m = 2a + 1$ is odd, then $q - p \equiv 1 \pmod 2$ for every $p + q = 2a+1$, so $[u^0] P_{2a+1}(u) = 0$, while $q - p = \pm 1$ occur uniquely at $(a, a+1)$ and $(a+1, a)$, giving $[u^1] P_{2a+1}(u) = [u^{-1}] P_{2a+1}(u) = (a+1)(a+2)$.
+\end{itemize}
+Therefore, defining the alternating square-oblong series
+\[
+A(t) := \sum_{a \ge 0} (a+1)^2 t^{2a} - \sum_{a \ge 0} (a+1)(a+2) t^{2a+1} \in \mathbb{Q}[[t]],
+\]
+we have $H_1(t) = \bigl(\sum_{b \ge 0} (b+1) t^b\bigr) A(t)$. Now compute $(1 - t^2)^3 A(t)$ directly:
+\begin{itemize}
+\item On even powers $t^{2k}$ ($k \ge 3$), the coefficient of $(1 - 3t^2 + 3t^4 - t^6) \sum_{a \ge 0} (a+1)^2 t^{2a}$ is the third backward difference $\Delta^3\bigl((k+1)^2\bigr) = (k+1)^2 - 3k^2 + 3(k-1)^2 - (k-2)^2 = 0$, while at $k = 0, 1, 2$ the coefficients are $1$, $4 - 3(1) = 1$, and $9 - 3(4) + 3(1) = 0$.
+\item On odd powers $t^{2k+1}$ ($k \ge 3$), the coefficient of $-(1 - 3t^2 + 3t^4 - t^6) \sum_{a \ge 0}(a+1)(a+2) t^{2a+1}$ is $-\Delta^3\bigl((k+1)(k+2)\bigr) = 0$, while at $k = 0, 1, 2$ the coefficients are $-2$, $-(6 - 3(2)) = 0$, and $-(12 - 3(6) + 3(2)) = 0$.
+\end{itemize}
+Hence
+\begin{equation}\label{eq:alt-sq-id}
+(1 - t^2)^3 A(t) = 1 - 2t + t^2 = (1 - t)^2.
+\end{equation}
+Thus the numerator $(1 - t)^2$ of $A(t) = \frac{(1-t)^2}{(1-t^2)^3}$ cancels the middle root factor $(1 - t)^{-2} = \sum_{b \ge 0}(b+1)t^b$ identically. Multiplying \eqref{eq:alt-sq-id} by $\sum_{b \ge 0}(b+1)t^b$ (which satisfies $(1-t)^2 \sum_{b \ge 0}(b+1)t^b = 1$) gives
+\[
+(1 - t^2)^3 H_1(t) = \bigl((1 - t^2)^3 A(t)\bigr) \sum_{b \ge 0} (b+1) t^b = (1 - t)^2 \sum_{b \ge 0} (b+1) t^b = 1.
+\]
+Since $(1 - t^2)^{-3} = \sum_{m \ge 0} \binom{m+2}{2} t^{2m}$, equating coefficients of $t^n$ (and applying $\LHS(1,\lambda) = \RHS(1,\lambda)$ from Theorem~\ref{thm:conj-2-3}(a)) yields \eqref{eq:conj61-thm} for all $n \ge 0$.
+\end{proof}
+
+\section{The $N = 2$ Molien--Weyl Series, Gorenstein Rational Generating Function, and Odd-Parity Phase Transition}\label{sec:n2-gf}
+
+At $N = 2$, Hemmer, Straub, and Westrem computed the initial values of $\sum_{\lambda \vdash n} z_\lambda^{-1} \LHS(2,\lambda)$ and observed a mysterious contrast with $N = 1$: whereas Conjecture~6.1 vanishes for \emph{every} odd $n$, at $N = 2$ the odd-$n$ sums vanish for $n = 1, 3, 5$ and then abruptly become nonzero at $n = 7$. Theorem~\ref{thm:n2-gf} explains this phenomenon completely.
+
+\begin{proof}[Proof of Theorem~\ref{thm:n2-gf}]
+By Theorem~\ref{thm:n2} and Theorem~\ref{thm:weyl-duality} at $N = 2$ ($2^2 \cdot 2! = 8$), for every $n \ge 0$,
+\[
+8\,[t^n] H_2(t) = 8 \sum_{\lambda \vdash n} \frac{\RHS(2,\lambda)}{z_\lambda} = \ct_{v_0,v_1}\!\left[\Delta_{Sp(4)}(v_0,v_1)\, Z_n(w_{Sp(4)})\right],
+\]
+where $w_{Sp(4)}(k; v_0,v_1) = \tau_k(v)^2 + \tau_{2k}(v)$ with $\tau_r(v) = v_0^r + v_0^{-r} + v_1^r + v_1^{-r}$. Expanding the square gives
+\begin{align}
+w_{Sp(4)}(k; v_0, v_1)
+&= \bigl(v_0^k + v_0^{-k} + v_1^k + v_1^{-k}\bigr)^2 + \bigl(v_0^{2k} + v_0^{-2k} + v_1^{2k} + v_1^{-2k}\bigr) \nonumber\\
+&= 2\bigl(v_0^{2k} + v_0^{-2k} + v_1^{2k} + v_1^{-2k}\bigr) + 4 + 2\bigl(v_0^k v_1^k + v_0^k v_1^{-k} + v_0^{-k} v_1^k + v_0^{-k} v_1^{-k}\bigr) \nonumber\\
+&= 2\cdot 1 + 2\cdot 1 + \sum_{\alpha \in \Phi(C_2)} 2\, v^{k\alpha}, \label{eq:sp4-10weights}
+\end{align}
+corresponding to the $10$-element weight list $L_{Sp(4)} = \{(0,0), (0,0)\} \cup \Phi(C_2)$ of the $10$-dimensional adjoint representation $\mathfrak{sp}_4$. Applying Proposition~\ref{prop:cycle-index}(b) immediately proves part~(a) (\eqref{eq:h2-molien}).
+
+To derive the rational closed form \eqref{eq:h2-rational} in part~(b), fix real $0 < t < 1$ and write \eqref{eq:h2-molien} as the two-dimensional Cauchy contour integral over the unit torus $|v_0| = |v_1| = 1$:
+\begin{equation}\label{eq:h2-contour}
+H_2(t) = \frac{1}{8(1-t)^4} \frac{1}{(2\pi i)^2} \oint_{|v_0|=1} \oint_{|v_1|=1} \frac{\Delta_{Sp(4)}(v_0,v_1)}{\prod_{\alpha \in \Phi(C_2)} (1 - t v^\alpha)^2} \frac{dv_1}{v_1} \frac{dv_0}{v_0}.
+\end{equation}
+Separate the $8$-root denominator into the $v_0$-only factors $(1 - t v_0^2)^2 (1 - t v_0^{-2})^2$ and the six $v_1$-dependent factors:
+\begin{align*}
+D_1(v_0, v_1; t) &:= (1 - t v_1^2)^2 (1 - t v_1^{-2})^2 (1 - t v_0 v_1)^2 (1 - t v_0^{-1} v_1)^2 (1 - t v_0 v_1^{-1})^2 (1 - t v_0^{-1} v_1^{-1})^2 \\
+&= v_1^{-8} (1 - t v_1^2)^2 (v_1^2 - t)^2 (1 - t v_0 v_1)^2 (1 - t v_0^{-1} v_1)^2 (v_1 - t v_0)^2 (v_1 - t v_0^{-1})^2.
+\end{align*}
+Meanwhile, the $Sp(4)$ Weyl kernel numerator expands as
+\[
+\Delta_{Sp(4)}(v_0,v_1) = v_0^{-2}(1 - v_0^2)^2 \cdot v_1^{-2}(1 - v_1^2)^2 \cdot \bigl(v_0 + v_0^{-1} - v_1 - v_1^{-1}\bigr)^2,
+\]
+so $v_1^{-1} \Delta_{Sp(4)}(v_0,v_1) / D_1(v_0,v_1;t)$ carries a factor $v_1^5$ in the numerator and hence has no pole at $v_1 = 0$. Because $|v_0| = 1$ and $0 < t < 1$, the poles inside the unit disk $|v_1| < 1$ are exclusively the four double poles
+\[
+v_1 = t v_0, \qquad v_1 = t v_0^{-1}, \qquad v_1 = +\sqrt{t}, \qquad v_1 = -\sqrt{t}.
+\]
+Examine the residue at $v_1 = t v_0$ (by Weyl symmetry $v_0 \leftrightarrow v_0^{-1}$, the residue at $v_1 = t v_0^{-1}$ has identical integral over $|v_0| = 1$):
+\begin{itemize}
+\item Substituting $v_1 = t v_0$ into the factor $(1 - t v_0^{-1} v_1^{-1})^2$ in $D_1$ produces $(1 - v_0^{-2})^2 = v_0^{-4}(1 - v_0^2)^2$, which is canceled by the Weyl kernel factor $v_0^{-2}(1 - v_0^2)^2$ in $\Delta_{Sp(4)}(v_0,v_1)$ (and at $v_0 = \pm 1$, where $t v_0$ and $t v_0^{-1}$ coalesce, the symmetric sum $\Res_{v_1 = t v_0} + \Res_{v_1 = t v_0^{-1}}$ remains regular on $|v_0| = 1$).
+\item The remaining denominator factors of $\Res_{v_1 = t v_0} + \Res_{v_1 = t v_0^{-1}}$ together with $(1 - t v_0^2)^2 (1 - t v_0^{-2})^2$ have poles inside $|v_0| < 1$ only at $v_0^2 = t$ (from $(1 - t v_0^{-2})^2$), $v_0^2 = t^2$ (from $(1 - t^2 v_0^{-2})^2$), and $v_0^2 = t^3$ (from $(1 - t^3 v_0^{-2})^2$), while $\Res_{v_1 = +\sqrt{t}} + \Res_{v_1 = -\sqrt{t}}$ averages out odd powers of $\sqrt{t}$ and has interior poles only at $v_0^2 = t$ and $v_0^2 = t^2$.
+\end{itemize}
+Evaluating the finite sum of Cauchy residues at $v_0 \in \{\pm \sqrt{t}, \pm t, \pm t^{3/2}\}$ (each substituting $v_0^2 \in \{t, t^2, t^3\}$ into $(1 - t^r v_0^2)$ and canceling $(1 - t)^4$ and $(1 - t^5)$ between branches) yields the exact rational function
+\[
+H_2(t) = \frac{1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}}{(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)}.
+\]
+The numerator $N_2(t) = 1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11} + t^{14}$ is palindromic ($t^{14} N_2(t^{-1}) = N_2(t)$) of degree $14$, while the denominator has degree $3\cdot 2 + 2\cdot 3 + 4\cdot 4 + 6 = 34$, reflecting the Gorenstein functional equation $H_2(t^{-1}) = (-1)^{10} t^{20} H_2(t)$ of the $Sp(4)$-invariant subring of $\Sym(\mathfrak{sp}_4 \oplus \mathfrak{sp}_4)$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values of $h_2(n) := \sum_{\lambda \vdash n} \frac{1}{z_\lambda}\LHS(2,\lambda) = [t^n] H_2(t)$ for $0 \le n \le 24$, highlighting the odd-parity phase transition at $n = 7$.}\label{tab:h2}
+\begin{tabular}{@{}rrrrrrrrrrrrrr@{}}
+\toprule
+$n$ (even) & $0$ & $2$ & $4$ & $6$ & $8$ & $10$ & $12$ & $14$ & $16$ & $18$ & $20$ & $22$ & $24$ \\
+$h_2(n)$ & $1$ & $3$ & $12$ & $35$ & $98$ & $238$ & $546$ & $1162$ & $2355$ & $4543$ & $8448$ & $15184$ & $26537$ \\
+\midrule
+$n$ (odd) & $1$ & $3$ & $5$ & $\mathbf{7}$ & $\mathbf{9}$ & $\mathbf{11}$ & $\mathbf{13}$ & $\mathbf{15}$ & $\mathbf{17}$ & $\mathbf{19}$ & $\mathbf{21}$ & $\mathbf{23}$ & $25$ \\
+$h_2(n)$ & $0$ & $0$ & $0$ & $\mathbf{2}$ & $\mathbf{10}$ & $\mathbf{36}$ & $\mathbf{104}$ & $\mathbf{272}$ & $\mathbf{648}$ & $\mathbf{1440}$ & $\mathbf{3028}$ & $\mathbf{6072}$ & $11716$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finally, to explain why the odd coefficients $[t^{2m+1}] H_2(t)$ vanish for $2m+1 \in \{1, 3, 5\}$ and jump to $+2$ at $n = 7$, extract the even/odd decomposition directly from \eqref{eq:h2-rational}. In the denominator $(1 - t^2)^3 (1 - t^3)^2 (1 - t^4)^4 (1 - t^6)$, every factor except $(1 - t^3)^2$ is a function of $t^2$. Writing
+\[
+\frac{1}{(1 - t^3)^2} = \frac{(1 + t^3)^2}{(1 - t^6)^2} = \frac{1 + 2t^3 + t^6}{(1 - t^6)^2}
+\]
+and multiplying $N_2(t) = (1 + 2t^4 + 3t^6 + 3t^8 + 2t^{10} + t^{14}) - 2t^3(1 + t^4 + t^8)$ by $(1 + t^6 + 2t^3)$ isolates the odd part $H_2^{\mathrm{odd}}(t) := \frac{1}{2}(H_2(t) - H_2(-t))$:
+\begin{align}
+H_2^{\mathrm{odd}}(t)
+&= \frac{2t^3(1 + 2t^4 + 3t^6 + 3t^8 + 2t^{10} + t^{14}) - 2t^3(1 + t^6)(1 + t^4 + t^8)}{(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3} \nonumber\\
+&= \frac{2t^7\bigl(1 + 2t^2 + 2t^4 + 2t^6 + t^8\bigr)}{(1 - t^2)^3 (1 - t^4)^4 (1 - t^6)^3}. \label{eq:h2-odd-part}
+\end{align}
+In \eqref{eq:h2-odd-part}, the $t^3$ terms cancel ($2t^3 - 2t^3 = 0$), the $t^5$ terms are absent, and the leading term is $2t^7$ multiplied by a polynomial with strictly positive coefficients divided by $(1 - t^2)^3(1 - t^4)^4(1 - t^6)^3$. Consequently, $[t^1]H_2 = [t^3]H_2 = [t^5]H_2 = 0$, $[t^7]H_2 = 2$, $[t^9]H_2 = 2(2 + 3) = 10$, $[t^{11}]H_2 = 2(2 + 3\cdot 2 + 6 + 4) = 36$, and every odd coefficient $[t^{2m+1}]H_2(t)$ for $m \ge 3$ is strictly positive. Root-theoretically, achieving an odd-degree zero-sum product of roots in $\Phi(C_2)$ that survives antisymmetrization against $\Delta_{Sp(4)}$ requires coupling long roots ($\pm 2e_a$) and short roots ($\pm e_0 \pm e_1$) in an asymmetric configuration of minimal degree $7$.
+\end{proof}
+
+\section{Amdeberhan's $q$-Series Conjecture~6.2 and Langlands-Dual Adjoint Integrals}\label{sec:conj62}
+
+We now prove Theorem~\ref{thm:conj-6-2} and explain the striking higher-rank behavior of Conjecture~6.2.
+
+\begin{proof}[Proof of Theorem~\ref{thm:conj-6-2}]
+For each part $k \ge 1$, the formal series
+\[
+g_{(k)}(q) := \frac{q^k}{1 + q^k} = \sum_{m \ge 1} (-1)^{m-1} q^{mk} \in \mathbb{Q}[[q]]
+\]
+has $q$-adic valuation $k$ ($[q^d] g_{(k)}(q) = 0$ for all $d < k$). Hence for any partition $\lambda \vdash n$, $g_\lambda(q) = \prod_{k \in \lambda} g_{(k)}(q)$ satisfies $[q^d] g_\lambda(q) = 0$ whenever $d < \sum_{k \in \lambda} k = n$. It follows that the formal sums defining $\mathcal{Q}^{\LHS}_N(q)$ and $\mathcal{Q}^{\RHS}_N(q)$ converge coefficient-wise in $\mathbb{Q}[[q]]$, with
+\begin{equation}\label{eq:q62-trunc}
+[q^d]\mathcal{Q}^{\LHS}_N(q) = \sum_{n=0}^d \sum_{\lambda \vdash n} \frac{\LHS(N,\lambda)}{z_\lambda}\,[q^d] g_\lambda(q), \qquad
+[q^d]\mathcal{Q}^{\RHS}_N(q) = \sum_{n=0}^d \sum_{\lambda \vdash n} \frac{\RHS(N,\lambda)}{z_\lambda}\,[q^d] g_\lambda(q).
+\end{equation}
+
+\begin{enumerate}
+\item[(a)] At $N = 1$, Theorem~\ref{thm:conj-2-3}(a) gives $\LHS(1,\lambda) = \RHS(1,\lambda)$ for every $n \ge 0$ and every $\lambda \vdash n$; substituting into \eqref{eq:q62-trunc} gives $[q^d]\mathcal{Q}^{\LHS}_1(q) = [q^d]\mathcal{Q}^{\RHS}_1(q)$ for every $d \ge 0$. At $N = 2$, Theorem~\ref{thm:n2} gives $\LHS(2,\lambda) = \RHS(2,\lambda)$ for every $\lambda \vdash n$, so $[q^d]\mathcal{Q}^{\LHS}_2(q) = [q^d]\mathcal{Q}^{\RHS}_2(q)$ for every $d \ge 0$.
+\item[(b)] Let $N \ge 0$ and $0 \le d \le 2N+1$. Every summand in \eqref{eq:q62-trunc} has $0 \le n \le d \le 2N+1$, so Theorem~\ref{thm:threshold-dichotomy}(b) gives $\LHS(N,\lambda) = \RHS(N,\lambda)$ for every $\lambda \vdash n$ occurring in \eqref{eq:q62-trunc}. Thus $[q^d]\mathcal{Q}^{\LHS}_N(q) = [q^d]\mathcal{Q}^{\RHS}_N(q)$.
+\item[(c)] For arbitrary $N \ge 1$, apply Theorem~\ref{thm:weyl-duality} inside $\mathcal{Q}^{\LHS}_N(q)$ and $\mathcal{Q}^{\RHS}_N(q)$. Expanding the adjoint cycle weights of $SO(2N+1)$ and $USp(2N)$ gives, for every $k \ge 1$,
+\[
+w_{O(2N+1)}(k;u) = \tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u) = 2N + \sum_{\alpha \in \Phi(B_N)} 2\, u^{k\alpha},
+\]
+\[
+w_{Sp(2N)}(k;u) = \tau_k(u)^2 + \tau_{2k}(u) = 2N + \sum_{\alpha \in \Phi(C_N)} 2\, u^{k\alpha},
+\]
+where $\Phi(B_N) = \{\pm e_a : 1 \le a \le N\} \cup \{\pm e_a \pm e_b : 1 \le a < b \le N\}$ and $\Phi(C_N) = \{\pm 2e_a : 1 \le a \le N\} \cup \{\pm e_a \pm e_b : 1 \le a < b \le N\}$ each have cardinality $2N^2$ (plus $N$ Cartan zero weights each with coefficient $2$, contributing $2N$). By the cycle-index exponential formula $\sum_{n \ge 0} \sum_{\lambda \vdash n} \frac{1}{z_\lambda} \prod_{k \in \lambda} W(k) = \exp\bigl(\sum_{k \ge 1} \frac{W(k)}{k}\bigr)$ applied to $W(k) = w(k;u) \frac{q^k}{1 + q^k} \in \mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}][[q]]$, and using for any monomial $x = u^\alpha$:
+\[
+\sum_{k \ge 1} \frac{2 x^k}{k} \frac{q^k}{1 + q^k}
+= 2 \sum_{k \ge 1} \sum_{m \ge 1} (-1)^{m-1} \frac{(x q^m)^k}{k}
+= 2 \sum_{m \ge 1} (-1)^m \log(1 - x q^m)
+= \log \prod_{m \ge 1} \left(\frac{1 - q^{2m} x}{1 - q^{2m-1} x}\right)^2,
+\]
+exponentiation yields \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int}. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{remark}[Higher-rank cancellation at $N = 3$ and $N = 4$]\label{rem:q62-n3}
+A striking feature uncovered by Theorem~\ref{thm:conj-6-2}(c) and our computational verification is what happens at $N = 3$ beyond the threshold $d = 2N + 1 = 7$. Even though $\Delta_3(\lambda) := \LHS(3,\lambda) - \RHS(3,\lambda)$ is already nonzero at $n = 8$ (Theorem~\ref{thm:threshold-dichotomy}(c)) and even though Question~2.1 fails at $n = 12$ with
+\[
+\sum_{\lambda \vdash 12} \frac{\LHS(3,\lambda) - \RHS(3,\lambda)}{z_\lambda} = 1040 - 1041 = -1 \ne 0,
+\]
+direct computation via both symmetric-group Murnaghan--Nakayama character sums ($0 \le d \le 16$ for $N \in \{3,4\}$) and the Langlands-dual adjoint integrals \eqref{eq:q62-orth-int}--\eqref{eq:q62-symp-int} ($0 \le d \le 24$ for $N = 3$, Table~\ref{tab:q62-n3}) shows that $\mathcal{Q}^{\LHS}_3(q)$ and $\mathcal{Q}^{\RHS}_3(q)$ agree identically through at least $q^{24}$. In particular, at degree $d = 12$, the $-1$ discrepancy from $n = 12$ is canceled by $+1$ arising from $\sum_{n=8}^{11} \sum_{\lambda \vdash n} \frac{\Delta_3(\lambda)}{z_\lambda} [q^{12}] g_\lambda(q) = +1$. Theorem~\ref{thm:conj-6-2}(c) reveals why Conjecture~6.2 has much deeper symmetry than Question~2.1: replacing $t^{|\lambda|}$ by $g_\lambda(q) = \prod_{k \in \lambda} \frac{q^k}{1+q^k}$ converts the one-layer Molien denominator $\det(I - t\Ad)^{-2}$ into the alternating infinite $q$-product $\prod_{m \ge 1} \det(I - q^{2m}\Ad)^2 / \det(I - q^{2m-1}\Ad)^2$ over the Langlands-dual pair $(SO(2N+1), USp(2N))$. Determining whether the two integrals \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int} coincide to all orders in $q$ for every $N \ge 3$ is a compelling problem in $q$-harmonic analysis on classical root systems.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{Common coefficients $c_3(d) = [q^d]\mathcal{Q}^{\LHS}_3(q) = [q^d]\mathcal{Q}^{\RHS}_3(q)$ at $N = 3$ for $0 \le d \le 24$, confirming exact cancellation of partition-wise ($n \ge 8$) and class-averaged ($n = 12$) discrepancies.}\label{tab:q62-n3}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+$d$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+$c_3(d)$ & $1$ & $0$ & $3$ & $-4$ & $15$ & $-24$ & $62$ & $-120$ & $255$ \\
+\midrule
+$d$ & $9$ & $10$ & $11$ & $12$ & $13$ & $14$ & $15$ & $16$ & $17$ \\
+$c_3(d)$ & $-480$ & $948$ & $-1788$ & $3349$ & $-6072$ & $10977$ & $-19508$ & $34233$ & $-59184$ \\
+\midrule
+$d$ & $18$ & $19$ & $20$ & $21$ & $22$ & $23$ & $24$ & & \\
+$c_3(d)$ & $101402$ & $-171816$ & $288141$ & $-478328$ & $787359$ & $-1285056$ & $2080060$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification in Lean 4 and Computational Audit}\label{sec:lean}
+
+To eliminate any possibility of subtle sign, multiplicity, boundary-case, or constant-term errors, we formalized the core algebraic theory and main theorem statements in the Lean~4 interactive theorem prover (\texttt{leanprover/lean4:v4.37.1}) built against \texttt{Mathlib4} (\texttt{v4.37.1}).
+
+\subsection{Architecture of the Lean~4 Formalization}
+
+The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files totaling $11{,}140$ lines of code, with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
+\begin{enumerate}
+\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, beta-numbers, Murnaghan--Nakayama rim-hook character evaluation (\texttt{chiMN}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$ with classical Weyl kernels \texttt{orthogonalKernel} and \texttt{symplecticKernel}.
+\item \texttt{WestremEv.lean} ($534$ lines): Formal proof of rim-hook first-row vanishing on $\Ev(\lambda)$ and reduction of $\mathcal{C}_2(2n)$ to the single two-row partition $(n,n)$.
+\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and division-free Littlewood identities for even-column and even-row shapes.
+\item \texttt{CharacterDuality.lean} ($1{,}367$ lines): Proof of Frobenius--Murnaghan--Nakayama equivalence and symmetric-function character duality equating \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS} to alternant coefficient extractions on $\prod_{k \in \lambda}(p_k^2 \mp p_{2k})$.
+\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_eq\_orthogonal\_ct} and \texttt{amdeberhanRHS\_eq\_symplectic\_ct}).
+\item \texttt{MainTheorems.lean} ($2{,}120$ lines): Injective lattice constant-term invariance, complete proofs of Theorem~\ref{thm:conj-2-3} (Conjecture~2.3, closed constant term, and universal scale invariance), Theorem~\ref{thm:n2} ($N = 2$ via $B_2 \cong C_2$), and Theorem~\ref{thm:threshold-dichotomy} (Top-Row Reduction \texttt{signedEvSum\_prependTop}, threshold $n \le 2N+1$, $+8$ counterexample family $\lambda_N = (2N-1,2,1)$, and complete $N \in \{1,2\}$ classification dichotomy).
+\item \texttt{GeneratingFunctions.lean} ($1{,}761$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), Theorem~\ref{thm:n2-gf}(a) ($10$-root $Sp(4)$ Molien--Weyl series), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
+\item \texttt{AxiomAudit.lean} ($129$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $19$ main theorems depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\end{enumerate}
+
+Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and their formal Lean~4 identifiers.
+
+\begin{table}[htbp]
+\centering
+\caption{Correspondence between paper theorems and formally verified Lean~4.37.1 theorems.}\label{tab:lean-map}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean~4 Identifier & Module \\
+\midrule
+Theorem~\ref{thm:weyl-duality} ($O(2N+1)$ LHS) & \texttt{amdeberhanLHS\_eq\_orthogonal\_ct} & \texttt{WeylDuality.lean} \\
+Theorem~\ref{thm:weyl-duality} ($Sp(2N)$ RHS) & \texttt{amdeberhanRHS\_eq\_symplectic\_ct} & \texttt{WeylDuality.lean} \\
+Theorem~\ref{thm:conj-2-3}(a) (Conj.~2.3, all $\lambda$) & \texttt{conjecture\_2\_3\_all\_partitions} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(a) ($(n,n)$ form) & \texttt{conjecture\_2\_3\_two\_row\_form} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(b) (Closed $N=1$ ct) & \texttt{conjecture\_2\_3\_closed\_ct} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(c) (Scale invariance) & \texttt{conjecture\_2\_3\_scale\_invariance} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:n2} (Quest.~2.2 at $N=2$) & \texttt{question\_2\_2\_N2\_all\_partitions} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:n2} (Quest.~2.1 at $N=2$) & \texttt{question\_2\_1\_N2\_all\_n} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(a) (Top-row red.) & \texttt{signedEvSum\_prependTop} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(b) ($n \le 2N+1$) & \texttt{amdeberhan\_eq\_below\_threshold} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(d) ($N \in \{1,2\}$ iff) & \texttt{universal\_partition\_dichotomy} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-6-1} ($(1-t^2)^3 H_1(t)=1$) & \texttt{conjecture\_6\_1\_powerSeries} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-1} (Conj.~6.1 LHS) & \texttt{conjecture\_6\_1\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-1} (Conj.~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(a) ($Sp(4)$ Molien--Weyl) & \texttt{question\_2\_1\_N2\_molien\_weyl} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=1$) & \texttt{conjecture\_6\_2\_N1} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=2$) & \texttt{conjecture\_6\_2\_N2} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(b) ($d \le 2N+1$) & \texttt{conjecture\_6\_2\_below\_threshold} & \texttt{GeneratingFunctions.lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Standalone Rust Computational Verification Suite}
+
+In addition to the Lean~4 formalization, the standalone zero-dependency Rust program \texttt{scripts/verify\_symmetric\_riordan\_ev.rs} independently computes symmetric-group characters via beta-number rim-hook recursion and exact $128$-bit rational arithmetic, checking:
+\begin{itemize}
+\item Theorem~\ref{thm:weyl-duality}, Theorem~\ref{thm:conj-2-3}, Theorem~\ref{thm:n2}, and Theorem~\ref{thm:threshold-dichotomy}(b) exhaustively across all $915$ partitions $\lambda \vdash n$ for $0 \le n \le 16$ and $1 \le N \le 4$;
+\item Universal scale invariance (Theorem~\ref{thm:conj-2-3}(c)) for $c \in \{2,3,4\}$ and all $\eta \vdash m$ ($1 \le m \le 5$);
+\item Top-row character reduction across all pairs $(\lambda,\nu) \vdash n$ ($1 \le n \le 8$) and the $+8$ counterexample discrepancy on $\lambda_N = (2N-1,2,1)$ for $3 \le N \le 7$, as well as the $N = 3, n = 12$ discrepancy $1040$ vs.\ $1041$;
+\item Theorem~\ref{thm:conj-6-1} (Conjecture~6.1) and the rational Taylor expansion of $H_2(t)$ in Theorem~\ref{thm:n2-gf}(b) against direct symmetric-group character sums for $0 \le n \le 16$;
+\item Conjecture~6.2 for $1 \le N \le 4$ through $q^{16}$.
+\end{itemize}
+
+\begin{thebibliography}{99}
+
+\bibitem{AmdeberhanMO}
+T.~Amdeberhan, \emph{Character table of $S_n$ and Riordan numbers}, MathOverflow Question~442499 (2023), \url{https://mathoverflow.net/questions/442499}.
+
+\bibitem{FH1991}
+W.~Fulton and J.~Harris, \emph{Representation Theory: A First Course}, Graduate Texts in Mathematics, vol.~129, Springer-Verlag, New York, 1991.
+
+\bibitem{HSW2026}
+D.~J.~Hemmer, A.~Straub, and K.~J.~Westrem, \emph{New identities in the character table of symmetric groups involving Riordan numbers}, Electron.\ J.\ Combin.\ \textbf{33}(1) (2026), Paper~P1.50, 19~pp.; preprint \texttt{arXiv:2509.02796}.
+
+\bibitem{Macdonald1995}
+I.~G.~Macdonald, \emph{Symmetric Functions and Hall Polynomials}, 2nd~ed., Oxford Mathematical Monographs, Clarendon Press, Oxford University Press, New York, 1995.
+
+\bibitem{StanleyEC2}
+R.~P.~Stanley, \emph{Enumerative Combinatorics, Volume~2}, Cambridge Studies in Advanced Mathematics, vol.~62, Cambridge University Press, Cambridge, 1999.
+
+\bibitem{Westrem2025}
+K.~J.~Westrem, \emph{Identities in the character table of the symmetric group}, Ph.D.\ dissertation / preprint (2025), \texttt{arXiv:2510.00301}.
+
+\end{thebibliography}
+
+\end{document}

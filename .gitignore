@@ -1,0 +1,22 @@
+# Lean 4 / Lake build & package directories
+lean/.lake/
+.lake/
+build/
+
+# Standalone Rust binaries & debug symbols
+*.exe
+*.pdb
+verify_ev
+verify_symmetric_riordan_ev
+
+# LaTeX auxiliary & output files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.pdf
