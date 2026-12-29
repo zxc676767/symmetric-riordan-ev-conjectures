@@ -959,6 +959,23 @@ lemma charList_cons_step {M' : ℕ} (k : ℕ) (hk : 0 < k) (tl : List ℕ)
         omega
     simp only [hne_eq, ↓reduceIte, mul_zero]
 
+/-- **Murnaghan–Nakayama Rim-Hook Recurrence (Maya Form)**:
+Public theorem interface matching Section 9 of the manuscript, proving that Frobenius's constant-term
+character `chi` / `charList` satisfies the rim-hook removal recurrence over Maya sets `B_m(μ)`. -/
+theorem charList_cons_eq_sum_maya {M' : ℕ} (k : ℕ) (hk : 0 < k) (tl : List ℕ)
+    (htl_pos : ∀ x ∈ tl, 0 < x) (htl_sum : tl.sum = M')
+    (mu : Partition (k + M')) {m : ℕ} (hm : mu.parts.length ≤ m) :
+    charList mu (k :: tl) =
+      ∑ j ∈ (Finset.univ : Finset (Fin m)).filter
+          (fun j => k ≤ betaNat m mu j ∧ betaNat m mu j - k ∉ mayaSet m mu),
+        ∑ nu ∈ (Finset.univ : Finset (Partition M')).filter
+            (fun nu => nu.parts.length ≤ m ∧
+              mayaSet m nu = insert (betaNat m mu j - k) ((mayaSet m mu).erase (betaNat m mu j))),
+          (-1 : ℤ) ^ ((mayaSet m mu).filter
+            (fun t => betaNat m mu j - k < t ∧ t < betaNat m mu j)).card *
+            charList nu tl :=
+  charList_cons_step k hk tl htl_pos htl_sum mu hm
+
 /-! ## 4. Sign-Conjugate Symmetric Group Character Duality -/
 
 private lemma maya_swap_logic {A B P Q : Prop} (hneq : ¬ (A ∧ B)) (hQP : Q ↔ ¬ P) :

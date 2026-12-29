@@ -703,6 +703,51 @@ lemma amdeberhanRHS_eq_sum_signedEvSum (N : ℕ) {n : ℕ} (lam : Partition n) :
   | empty => simp
   | cons tl s ih => simp [ih, Finset.sum_add_distrib]
 
+/-- **Conjugate-Shape Discrepancy Decomposition** (Lemma 5.1):
+Canceling the shared intersection `ℛ_{2N+1}(2n) ∩ {μ ∈ ℰ(2n) : μ₁ ≤ 2N}` expresses
+`amdeberhanLHS N λ - amdeberhanRHS N λ` as the difference of `signedEvSum λ μ` over the two
+complementary boundary families `{μ ∈ ℛ_{2N+1}(2n) : 2N < μ₁}` and
+`{μ ∈ ℰ(2n) : μ₁ ≤ 2N ∧ 2N + 1 < ℓ(μ)}`. -/
+theorem amdeberhan_sub_eq_boundary_signedEvSum (N : ℕ) {n : ℕ} (lam : Partition n) :
+    amdeberhanLHS N lam - amdeberhanRHS N lam =
+      (∑ mu ∈ (R_set (2 * N + 1) n).filter (fun mu => 2 * N < mu.head), signedEvSum lam mu) -
+      (∑ mu ∈ (R_bounded_head (2 * N) n).filter (fun mu => 2 * N + 1 < mu.parts.length),
+        signedEvSum lam mu) := by
+  rw [amdeberhanLHS_eq_sum_signedEvSum, amdeberhanRHS_eq_sum_signedEvSum]
+  set A := R_set (2 * N + 1) n
+  set B := R_bounded_head (2 * N) n
+  have hA : (∑ mu ∈ A, signedEvSum lam mu) =
+      (∑ mu ∈ A \ B, signedEvSum lam mu) + ∑ mu ∈ A ∩ B, signedEvSum lam mu := by
+    rw [← Finset.sum_union (Finset.disjoint_sdiff_inter A B), Finset.sdiff_union_inter]
+  have hB : (∑ mu ∈ B, signedEvSum lam mu) =
+      (∑ mu ∈ B \ A, signedEvSum lam mu) + ∑ mu ∈ A ∩ B, signedEvSum lam mu := by
+    rw [Finset.inter_comm, ← Finset.sum_union (Finset.disjoint_sdiff_inter B A),
+      Finset.sdiff_union_inter]
+  have hAB : A \ B = A.filter (fun mu => 2 * N < mu.head) := by
+    ext mu
+    simp only [A, B, R_set, R_bounded_head, Finset.mem_sdiff, Finset.mem_filter,
+      Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨hlen, hev⟩, hnot⟩
+      refine ⟨⟨hlen, hev⟩, ?_⟩
+      by_contra hle
+      exact hnot ⟨not_lt.mp hle, hev⟩
+    · rintro ⟨⟨hlen, hev⟩, hgt⟩
+      exact ⟨⟨hlen, hev⟩, fun h => (not_le_of_gt hgt) h.1⟩
+  have hBA : B \ A = B.filter (fun mu => 2 * N + 1 < mu.parts.length) := by
+    ext mu
+    simp only [A, B, R_set, R_bounded_head, Finset.mem_sdiff, Finset.mem_filter,
+      Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨hhead, hev⟩, hnot⟩
+      refine ⟨⟨hhead, hev⟩, ?_⟩
+      by_contra hle
+      exact hnot ⟨not_lt.mp hle, hev⟩
+    · rintro ⟨⟨hhead, hev⟩, hgt⟩
+      exact ⟨⟨hhead, hev⟩, fun h => (not_le_of_gt hgt) h.1⟩
+  rw [hA, hB, ← hAB, ← hBA]
+  ring
+
 lemma even_partition_length_le {n : ℕ} (mu : Partition (2 * n))
     (hev : ∀ x ∈ mu.parts, Even x) :
     mu.parts.length ≤ n := by

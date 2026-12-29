@@ -25,9 +25,12 @@ centralizer-weighted `Ev(λ)` character sums, and proves:
    `N = 2` centralizer-weighted character sum of Question 2.1 for all `n ≥ 0`, its 14th-degree
    Gorenstein palindromic rational closed form `H_2(t)`, and the odd-parity phase transition from
    `0, 0, 0` at `n = 1, 3, 5` to `2, 10, 36, …` (`> 0` for all odd `n ≥ 7`).
-3. **Theorem 7 (`conjecture_6_2_N1`, `conjecture_6_2_N2`, `conjecture_6_2_below_threshold`)**:
+3. **Theorem 7 (`conjecture_6_2_N1`, `conjecture_6_2_N2`, `conjecture_6_2_below_threshold`,
+   `conjecture_6_2_orthogonal_product`, `conjecture_6_2_symplectic_product`)**:
    Complete proof of Amdeberhan's `q`-series Conjecture 6.2 to all orders in `ℚ⟦q⟧` for `N = 1`
-   and `N = 2`, and up to order `q^{2N+1}` (`d ≤ 2N + 1`) for every `N ≥ 0`.
+   and `N = 2`, up to order `q^{2N+1}` (`d ≤ 2N + 1`) for every `N ≥ 0`, and the general-rank
+   Langlands-dual adjoint infinite `q`-product constant-term representations over `SO(2N+1)`
+   (type `B_N`) and `USp(2N)` (type `C_N`) for every `N ≥ 0`.
 -/
 
 namespace SymmetricRiordanEv
@@ -4585,5 +4588,1547 @@ theorem conjecture_6_2_below_threshold (N d : ℕ) (hd : d ≤ 2 * N + 1) :
   apply Finset.sum_congr rfl
   intro lam _
   rw [amdeberhan_eq_below_threshold N (by omega) lam]
+
+/-! ### Theorem 7D: General-Rank Langlands-Dual Adjoint Infinite `q`-Product Representations -/
+
+private lemma list_map_sum_eq_finset_sum {α M : Type*} [DecidableEq α] [AddCommMonoid M]
+    (f : α → M) : ∀ {L : List α}, L.Nodup → (L.map f).sum = ∑ x ∈ L.toFinset, f x
+  | [], _ => by simp
+  | a :: tl, hnd => by
+    rw [List.nodup_cons] at hnd
+    have ha : a ∉ tl.toFinset := by simpa using hnd.1
+    simp [Finset.sum_insert ha, list_map_sum_eq_finset_sum f hnd.2]
+
+private lemma list_map_flatMap_sum {α β M : Type*} [AddCommMonoid M]
+    (L : List α) (h : α → List β) (g : β → M) :
+    ((L.flatMap h).map g).sum = (L.map fun a => ((h a).map g).sum).sum := by
+  induction L with
+  | nil => simp
+  | cons a tl ih => simp [List.flatMap_cons, List.map_append, List.sum_append, ih]
+
+private lemma list_map_sum_finRange {N : ℕ} {M : Type*} [AddCommMonoid M] (f : Fin N → M) :
+    ((List.finRange N).map f).sum = ∑ a : Fin N, f a := by
+  have hnd : (List.finRange N).Nodup := List.nodup_finRange N
+  have hto : (List.finRange N).toFinset = (Finset.univ : Finset (Fin N)) := by
+    ext a; simp
+  rw [← hto]
+  exact list_map_sum_eq_finset_sum f hnd
+
+/-- Ordered coordinate pairs `(a, b) ∈ Fin N × Fin N` with `a < b`. -/
+def finPairsLt (N : ℕ) : List (Fin N × Fin N) :=
+  (List.finRange N).flatMap fun a =>
+    ((List.finRange N).filter fun b => decide (a < b)).map fun b => (a, b)
+
+private lemma list_map_sum_finPairsLt {N : ℕ} {M : Type*} [AddCommMonoid M]
+    (g : Fin N × Fin N → M) :
+    ((finPairsLt N).map g).sum =
+      ∑ a : Fin N, ∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => a < b), g (a, b) := by
+  unfold finPairsLt
+  rw [list_map_flatMap_sum, list_map_sum_finRange]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [List.map_map]
+  have hnd : ((List.finRange N).filter fun b => decide (a < b)).Nodup :=
+    (List.nodup_finRange N).filter _
+  have hto : ((List.finRange N).filter fun b => decide (a < b)).toFinset =
+      (Finset.univ : Finset (Fin N)).filter (fun b => a < b) := by
+    ext b; simp
+  rw [← hto]
+  exact list_map_sum_eq_finset_sum (g ∘ fun b => (a, b)) hnd
+
+/-- Shared cross-roots `{± e_a ± e_b : 0 ≤ a < b < N}` of types `B_N` and `C_N` (`2 N (N - 1)` roots). -/
+def crossRootList (N : ℕ) : List (Fin N → ℤ) :=
+  (finPairsLt N).flatMap fun p =>
+    [Pi.single p.1 1 + Pi.single p.2 1,
+     Pi.single p.1 1 + Pi.single p.2 (-1),
+     Pi.single p.1 (-1) + Pi.single p.2 1,
+     Pi.single p.1 (-1) + Pi.single p.2 (-1)]
+
+/-- Short axial roots `{± e_a : 0 ≤ a < N}` of type `B_N`. -/
+def bShortRootList (N : ℕ) : List (Fin N → ℤ) :=
+  (List.finRange N).flatMap fun a => [Pi.single a 1, Pi.single a (-1)]
+
+/-- Long axial roots `{± 2 e_a : 0 ≤ a < N}` of type `C_N`. -/
+def cLongRootList (N : ℕ) : List (Fin N → ℤ) :=
+  (List.finRange N).flatMap fun a => [Pi.single a 2, Pi.single a (-2)]
+
+/-- Complete root list `Φ(B_N)` of `SO(2N+1)` (`2 N^2` nonzero roots). -/
+def phiBList (N : ℕ) : List (Fin N → ℤ) :=
+  bShortRootList N ++ crossRootList N
+
+/-- Complete root list `Φ(C_N)` of `USp(2N)` (`2 N^2` nonzero roots). -/
+def phiCList (N : ℕ) : List (Fin N → ℤ) :=
+  cLongRootList N ++ crossRootList N
+
+/-- Full adjoint weight list of `𝔰𝔬_{2N+1}` (`N` Cartan zero weights together with `Φ(B_N)`). -/
+def orthAdjointList (N : ℕ) : List (Fin N → ℤ) :=
+  List.replicate N 0 ++ phiBList N
+
+/-- Full adjoint weight list of `𝔰𝔭_{2N}` (`N` Cartan zero weights together with `Φ(C_N)`). -/
+def sympAdjointList (N : ℕ) : List (Fin N → ℤ) :=
+  List.replicate N 0 ++ phiCList N
+
+private lemma sq_sum_fin {N : ℕ} {R : Type*} [CommRing R] (c : Fin N → R) :
+    (∑ a : Fin N, c a) ^ 2 =
+      (∑ a : Fin N, c a ^ 2) +
+        ∑ a : Fin N, ∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => a < b),
+          2 * (c a * c b) := by
+  rw [sq, Finset.sum_mul]
+  have hrow : ∀ a : Fin N,
+      c a * (∑ b : Fin N, c b) =
+        c a ^ 2 +
+          (∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => a < b), c a * c b) +
+          (∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => b < a), c a * c b) := by
+    intro a
+    rw [Finset.mul_sum]
+    have h1 := (Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin N))
+      (fun b : Fin N => b = a) (fun b => c a * c b)).symm
+    rw [h1]
+    have heq_a : (Finset.univ : Finset (Fin N)).filter (fun b => b = a) = {a} := by
+      ext b; simp
+    rw [heq_a, Finset.sum_singleton, ← sq]
+    have h2 := (Finset.sum_filter_add_sum_filter_not
+      ((Finset.univ : Finset (Fin N)).filter (fun b => ¬ b = a))
+      (fun b : Fin N => a < b) (fun b => c a * c b)).symm
+    rw [h2, Finset.filter_filter, Finset.filter_filter]
+    have hf1 : (Finset.univ : Finset (Fin N)).filter (fun b => ¬ b = a ∧ a < b) =
+        (Finset.univ : Finset (Fin N)).filter (fun b => a < b) := by
+      ext b; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨fun h => h.2, fun h => ⟨ne_of_gt h, h⟩⟩
+    have hf2 : (Finset.univ : Finset (Fin N)).filter (fun b => ¬ b = a ∧ ¬ a < b) =
+        (Finset.univ : Finset (Fin N)).filter (fun b => b < a) := by
+      ext b; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨hne, hnlt⟩
+        exact lt_of_le_of_ne (not_lt.mp hnlt) hne
+      · intro hlt
+        exact ⟨ne_of_lt hlt, not_lt_of_gt hlt⟩
+    rw [hf1, hf2, add_assoc]
+  simp_rw [hrow]
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
+  have hswap :
+      (∑ a : Fin N, ∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => b < a), c a * c b) =
+        ∑ a : Fin N, ∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => a < b), c a * c b := by
+    simp only [Finset.sum_filter]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro a _
+    apply Finset.sum_congr rfl
+    intro b _
+    split_ifs <;> [exact mul_comm _ _; rfl]
+  rw [hswap, add_assoc]
+  congr 1
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro b _
+  ring
+
+private lemma nsmul_pi_single_int {N : ℕ} (k : ℕ) (a : Fin N) (c : ℤ) :
+    k • (Pi.single a c : Fin N → ℤ) = Pi.single a ((k : ℤ) * c) := by
+  ext i
+  by_cases h : i = a
+  · subst h; simp
+  · simp [h]
+
+private lemma two_mul_lmonomQ_one {N : ℕ} (e : Fin N → ℤ) :
+    (2 : LPolyQ N) * lmonomQ e 1 = lmonomQ e 2 := by
+  rw [ofNat_two_lpolyQ]
+  unfold lmonomQ
+  rw [AddMonoidAlgebra.single_mul_single, zero_add]
+  norm_num
+
+private lemma crossRootList_weight_sum (N k : ℕ) :
+    ((crossRootList N).map (fun α => lmonomQ (k • α) 2)).sum =
+      ∑ a : Fin N, ∑ b ∈ (Finset.univ : Finset (Fin N)).filter (fun b => a < b),
+        (2 : LPolyQ N) * (intToQPoly (torusCos a (k : ℤ)) * intToQPoly (torusCos b (k : ℤ))) := by
+  unfold crossRootList
+  rw [list_map_flatMap_sum, list_map_sum_finPairsLt]
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro b _
+  unfold torusCos
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+    map_add, intToQPoly_lvar, nsmul_add, nsmul_pi_single_int, mul_one, mul_neg]
+  have hm : ∀ (e₁ e₂ : Fin N → ℤ),
+      (2 : LPolyQ N) * (lmonomQ e₁ 1 * lmonomQ e₂ 1) = lmonomQ (e₁ + e₂) 2 := by
+    intro e₁ e₂
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single, one_mul]
+    exact two_mul_lmonomQ_one (e₁ + e₂)
+  calc
+    lmonomQ (Pi.single a (k : ℤ) + Pi.single b (k : ℤ)) 2 +
+        (lmonomQ (Pi.single a (k : ℤ) + Pi.single b (-(k : ℤ))) 2 +
+          (lmonomQ (Pi.single a (-(k : ℤ)) + Pi.single b (k : ℤ)) 2 +
+            lmonomQ (Pi.single a (-(k : ℤ)) + Pi.single b (-(k : ℤ))) 2))
+      = (2 : LPolyQ N) * (lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single b (k : ℤ)) 1) +
+        (2 : LPolyQ N) * (lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single b (-(k : ℤ))) 1) +
+        (2 : LPolyQ N) * (lmonomQ (Pi.single a (-(k : ℤ))) 1 * lmonomQ (Pi.single b (k : ℤ)) 1) +
+        (2 : LPolyQ N) * (lmonomQ (Pi.single a (-(k : ℤ))) 1 * lmonomQ (Pi.single b (-(k : ℤ))) 1) := by
+        rw [hm, hm, hm, hm]; ring
+    _ = (2 : LPolyQ N) *
+          ((lmonomQ (Pi.single a (k : ℤ)) 1 + lmonomQ (Pi.single a (-(k : ℤ))) 1) *
+            (lmonomQ (Pi.single b (k : ℤ)) 1 + lmonomQ (Pi.single b (-(k : ℤ))) 1)) := by ring
+
+private lemma torusCos_sq_lpolyQ {N : ℕ} (a : Fin N) (k : ℕ) :
+    intToQPoly (torusCos a (k : ℤ)) ^ 2 =
+      intToQPoly (torusCos a ((2 * k : ℕ) : ℤ)) + lmonomQ 0 2 := by
+  unfold torusCos
+  simp only [map_add, intToQPoly_lvar]
+  have h1 : lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single a (k : ℤ)) 1 =
+      lmonomQ (Pi.single a ((2 * k : ℕ) : ℤ)) 1 := by
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single, one_mul, ← Pi.single_add]
+    congr 2; push_cast; ring
+  have h2 : lmonomQ (Pi.single a (-(k : ℤ))) 1 * lmonomQ (Pi.single a (-(k : ℤ))) 1 =
+      lmonomQ (Pi.single a (-((2 * k : ℕ) : ℤ))) 1 := by
+    unfold lmonomQ
+    rw [AddMonoidAlgebra.single_mul_single, one_mul, ← Pi.single_add]
+    congr 2; push_cast; ring
+  have h3 : (2 : LPolyQ N) *
+      (lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single a (-(k : ℤ))) 1) =
+      lmonomQ 0 2 := by
+    have hm : lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single a (-(k : ℤ))) 1 =
+        lmonomQ 0 1 := by
+      unfold lmonomQ
+      rw [AddMonoidAlgebra.single_mul_single, one_mul, ← Pi.single_add, add_neg_cancel,
+        Pi.single_zero]
+    rw [hm, two_mul_lmonomQ_one]
+  calc
+    (lmonomQ (Pi.single a (k : ℤ)) 1 + lmonomQ (Pi.single a (-(k : ℤ))) 1) ^ 2
+      = lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single a (k : ℤ)) 1 +
+          lmonomQ (Pi.single a (-(k : ℤ))) 1 * lmonomQ (Pi.single a (-(k : ℤ))) 1 +
+          (2 : LPolyQ N) *
+            (lmonomQ (Pi.single a (k : ℤ)) 1 * lmonomQ (Pi.single a (-(k : ℤ))) 1) := by ring
+    _ = (lmonomQ (Pi.single a ((2 * k : ℕ) : ℤ)) 1 +
+          lmonomQ (Pi.single a (-((2 * k : ℕ) : ℤ))) 1) + lmonomQ 0 2 := by
+        rw [h1, h2, h3]
+
+lemma intToQPoly_orthogonalFactor (N k : ℕ) :
+    intToQPoly (orthogonalFactor N k) =
+      ((orthAdjointList N).map (fun α => lmonomQ (k • α) 2)).sum := by
+  unfold orthogonalFactor orthAdjointList phiBList tauPower
+  simp only [map_sub, map_add, map_pow, map_mul, map_ofNat, map_sum,
+    List.map_append, List.sum_append]
+  rw [sq_sum_fin, crossRootList_weight_sum]
+  have hrep : ((List.replicate N (0 : Fin N → ℤ)).map (fun α => lmonomQ (k • α) 2)).sum =
+      ∑ _a : Fin N, lmonomQ (0 : Fin N → ℤ) 2 := by
+    simp
+  have hshort : ((bShortRootList N).map (fun α => lmonomQ (k • α) 2)).sum =
+      (2 : LPolyQ N) * ∑ a : Fin N, intToQPoly (torusCos a (k : ℤ)) := by
+    unfold bShortRootList
+    rw [list_map_flatMap_sum, list_map_sum_finRange, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro a _
+    unfold torusCos
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      map_add, intToQPoly_lvar, nsmul_pi_single_int, mul_one, mul_neg, mul_add,
+      two_mul_lmonomQ_one]
+  rw [hrep, hshort]
+  have hdiag :
+      (∑ a : Fin N, intToQPoly (torusCos a (k : ℤ)) ^ 2) =
+        (∑ a : Fin N, intToQPoly (torusCos a ((2 * k : ℕ) : ℤ))) +
+          ∑ _a : Fin N, lmonomQ (0 : Fin N → ℤ) 2 := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun a _ => torusCos_sq_lpolyQ a k
+  rw [hdiag]
+  ring
+
+lemma intToQPoly_symplecticFactor (N k : ℕ) :
+    intToQPoly (symplecticFactor N k) =
+      ((sympAdjointList N).map (fun α => lmonomQ (k • α) 2)).sum := by
+  unfold symplecticFactor sympAdjointList phiCList tauPower
+  simp only [map_add, map_pow, map_sum, List.map_append, List.sum_append]
+  rw [sq_sum_fin, crossRootList_weight_sum]
+  have hrep : ((List.replicate N (0 : Fin N → ℤ)).map (fun α => lmonomQ (k • α) 2)).sum =
+      ∑ _a : Fin N, lmonomQ (0 : Fin N → ℤ) 2 := by
+    simp
+  have hlong : ((cLongRootList N).map (fun α => lmonomQ (k • α) 2)).sum =
+      (2 : LPolyQ N) * ∑ a : Fin N, intToQPoly (torusCos a ((2 * k : ℕ) : ℤ)) := by
+    unfold cLongRootList
+    rw [list_map_flatMap_sum, list_map_sum_finRange, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro a _
+    unfold torusCos
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      map_add, intToQPoly_lvar, nsmul_pi_single_int, mul_add, two_mul_lmonomQ_one]
+    have hp : (k : ℤ) * 2 = ((2 * k : ℕ) : ℤ) := by push_cast; ring
+    have hn : (k : ℤ) * (-2) = -((2 * k : ℕ) : ℤ) := by push_cast; ring
+    rw [hp, hn]
+  rw [hrep, hlong]
+  have hdiag :
+      (∑ a : Fin N, intToQPoly (torusCos a (k : ℤ)) ^ 2) =
+        (∑ a : Fin N, intToQPoly (torusCos a ((2 * k : ℕ) : ℤ))) +
+          ∑ _a : Fin N, lmonomQ (0 : Fin N → ℤ) 2 := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun a _ => torusCos_sq_lpolyQ a k
+  rw [hdiag]
+  ring
+
+/-- Monomial series `(c · u^α) q^r` in `PowerSeries (LPolyQ N)`. -/
+def monomQPowSeries {N : ℕ} (α : Fin N → ℤ) (r : ℕ) (c : ℚ) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun d => if d = r then lmonomQ α c else 0
+
+private lemma coeff_monomQPowSeries_mul {N : ℕ} (α : Fin N → ℤ) (r : ℕ) (c : ℚ)
+    (F : PowerSeries (LPolyQ N)) (d : ℕ) :
+    PowerSeries.coeff d (monomQPowSeries α r c * F) =
+      if r ≤ d then lmonomQ α c * PowerSeries.coeff (d - r) F else 0 := by
+  rw [PowerSeries.coeff_mul]
+  by_cases hrd : r ≤ d
+  · rw [ite_eq_left_iff.mpr (fun h => False.elim (h hrd))]
+    have hmem : (r, d - r) ∈ Finset.antidiagonal d := by
+      rw [Finset.mem_antidiagonal]; omega
+    rw [Finset.sum_eq_single (r, d - r)]
+    · simp [monomQPowSeries]
+    · intro p hp hpne
+      rw [Finset.mem_antidiagonal] at hp
+      have hp1 : p.1 ≠ r := fun h => hpne (by ext <;> omega)
+      simp [monomQPowSeries, hp1]
+    · intro hnot; exact False.elim (hnot hmem)
+  · rw [ite_eq_right_iff.mpr (fun h => False.elim (hrd h))]
+    apply Finset.sum_eq_zero
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    have hp1 : p.1 ≠ r := by omega
+    simp [monomQPowSeries, hp1]
+
+/-- Elementary `q`-factor `1 - u^α q^r` in `PowerSeries (LPolyQ N)`. -/
+def oneSubMonomQPow {N : ℕ} (α : Fin N → ℤ) (r : ℕ) : PowerSeries (LPolyQ N) :=
+  1 - monomQPowSeries α r 1
+
+/-- Geometric inverse `(1 - u^α q^r)⁻¹ = ∑_{s ≥ 0} u^{s α} q^{r s}` in `PowerSeries (LPolyQ N)`. -/
+def invOneSubMonomQPow {N : ℕ} (α : Fin N → ℤ) (r : ℕ) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun d => if 0 < r ∧ r ∣ d then lmonomQ ((d / r) • α) 1 else 0
+
+theorem oneSubMonomQPow_mul_invOneSubMonomQPow {N : ℕ} (α : Fin N → ℤ) {r : ℕ} (hr : 1 ≤ r) :
+    oneSubMonomQPow α r * invOneSubMonomQPow α r = 1 := by
+  apply PowerSeries.ext
+  intro d
+  unfold oneSubMonomQPow
+  rw [sub_mul, one_mul, map_sub, coeff_monomQPowSeries_mul, PowerSeries.coeff_one]
+  simp only [invOneSubMonomQPow, PowerSeries.coeff_mk]
+  have hr_pos : 0 < r := by omega
+  by_cases hd0 : d = 0
+  · subst hd0
+    have hnot : ¬ (r ≤ 0) := by omega
+    simp only [hr_pos, dvd_zero, and_self, ↓reduceIte, Nat.zero_div, zero_nsmul, hnot, sub_zero]
+    rfl
+  · simp only [hd0, ↓reduceIte]
+    by_cases hle : r ≤ d
+    · simp only [hle, hr_pos, true_and, ↓reduceIte]
+      have hdvd_iff : r ∣ d ↔ r ∣ (d - r) := by
+        constructor
+        · rintro ⟨m, rfl⟩
+          exact ⟨m - 1, by rw [Nat.mul_sub_left_distrib, mul_one]⟩
+        · intro h
+          have heq : d = (d - r) + r := by omega
+          rw [heq]; exact dvd_add h (dvd_refl r)
+      by_cases hd : r ∣ d
+      · obtain ⟨m, rfl⟩ := hd
+        have hm1 : 1 ≤ m := by
+          rcases Nat.eq_zero_or_pos m with rfl | hm_pos
+          · simp at hd0
+          · exact hm_pos
+        have hdsub : r ∣ r * m - r := ⟨m - 1, by rw [Nat.mul_sub_left_distrib, mul_one]⟩
+        have hdiv1 : (r * m) / r = m := Nat.mul_div_right m hr_pos
+        have hdiv2 : (r * m - r) / r = m - 1 := by
+          have heq : r * m - r = r * (m - 1) := by rw [Nat.mul_sub_left_distrib, mul_one]
+          rw [heq, Nat.mul_div_right _ hr_pos]
+        simp only [dvd_mul_right, hdsub, ↓reduceIte, hdiv1, hdiv2]
+        unfold lmonomQ
+        rw [AddMonoidAlgebra.single_mul_single, one_mul]
+        have hnsm : α + (m - 1) • α = m • α := by
+          conv_rhs => rw [show m = 1 + (m - 1) by omega, add_nsmul, one_nsmul]
+        rw [hnsm, sub_self]
+      · simp [hd, mt hdvd_iff.mpr hd]
+    · simp only [hle, hr_pos, true_and, ↓reduceIte, sub_zero]
+      have hnd : ¬ (r ∣ d) := fun h => hle (Nat.le_of_dvd (Nat.pos_of_ne_zero hd0) h)
+      simp [hnd]
+
+/-- Single-weight `m`-th alternating `q`-layer `((1 - u^α q^{2m}) / (1 - u^α q^{2m-1}))^2`. -/
+def qLayerSingle {N : ℕ} (α : Fin N → ℤ) (m : ℕ) : PowerSeries (LPolyQ N) :=
+  (oneSubMonomQPow α (2 * m)) ^ 2 * (invOneSubMonomQPow α (2 * m - 1)) ^ 2
+
+/-- Product of `qLayerSingle α m` across a weight list `L`. -/
+def qLayerList {N : ℕ} (L : List (Fin N → ℤ)) (m : ℕ) : PowerSeries (LPolyQ N) :=
+  (L.map fun α => qLayerSingle α m).prod
+
+/-- Finite-horizon `M`-truncated adjoint `q`-product
+`∏_{m=1}^M ∏_{α ∈ L} ((1 - u^α q^{2m}) / (1 - u^α q^{2m-1}))^2`. -/
+def adjointQProductTrunc {N : ℕ} (L : List (Fin N → ℤ)) (M : ℕ) : PowerSeries (LPolyQ N) :=
+  ∏ m ∈ Finset.Icc 1 M, qLayerList L m
+
+private def EqOneModPow {R : Type*} [Semiring R] (K : ℕ) (F : PowerSeries R) : Prop :=
+  PowerSeries.coeff 0 F = 1 ∧ ∀ d : ℕ, 1 ≤ d → d < K → PowerSeries.coeff d F = 0
+
+private lemma eqOneModPow_one {R : Type*} [Semiring R] (K : ℕ) :
+    EqOneModPow K (1 : PowerSeries R) := by
+  refine ⟨by simp, ?_⟩
+  intro d hd1 _
+  rw [PowerSeries.coeff_one]
+  have hne : d ≠ 0 := by omega
+  simp [hne]
+
+private lemma eqOneModPow_mul {R : Type*} [Semiring R] {K : ℕ} {F G : PowerSeries R}
+    (hF : EqOneModPow K F) (hG : EqOneModPow K G) :
+    EqOneModPow K (F * G) := by
+  refine ⟨?_, ?_⟩
+  · rw [PowerSeries.coeff_mul]
+    have hant0 : Finset.antidiagonal 0 = {(0, 0)} := rfl
+    rw [hant0, Finset.sum_singleton, hF.1, hG.1, mul_one]
+  · intro d hd1 hdK
+    rw [PowerSeries.coeff_mul]
+    apply Finset.sum_eq_zero
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    by_cases hp1 : p.1 = 0
+    · rw [hp1, hG.2 p.2 (by omega) (by omega), mul_zero]
+    · rw [hF.2 p.1 (by omega) (by omega), zero_mul]
+
+private lemma eqOneModPow_listProd {R : Type*} [Semiring R] {K : ℕ}
+    : ∀ {L : List (PowerSeries R)}, (∀ F ∈ L, EqOneModPow K F) → EqOneModPow K L.prod
+  | [], _ => eqOneModPow_one K
+  | F :: _tl, h =>
+    eqOneModPow_mul (h F List.mem_cons_self)
+      (eqOneModPow_listProd fun G hG => h G (List.mem_cons_of_mem F hG))
+
+private lemma coeff_mul_eq_of_eqOneModPow {R : Type*} [Semiring R] {K d : ℕ}
+    (F : PowerSeries R) {G : PowerSeries R} (hG : EqOneModPow K G) (hd : d < K) :
+    PowerSeries.coeff d (F * G) = PowerSeries.coeff d F := by
+  rw [PowerSeries.coeff_mul]
+  have hmem : (d, 0) ∈ Finset.antidiagonal d := by simp
+  rw [Finset.sum_eq_single (d, 0)]
+  · rw [hG.1, mul_one]
+  · intro p hp hpne
+    rw [Finset.mem_antidiagonal] at hp
+    have hp2_pos : 1 ≤ p.2 := by
+      by_contra h0; apply hpne; ext <;> omega
+    rw [hG.2 p.2 hp2_pos (by omega), mul_zero]
+  · intro hnot; exact False.elim (hnot hmem)
+
+private lemma eqOneModPow_qLayerList {N : ℕ} (L : List (Fin N → ℤ)) {m : ℕ} (hm : 1 ≤ m) :
+    EqOneModPow (2 * m - 1) (qLayerList L m) := by
+  unfold qLayerList
+  apply eqOneModPow_listProd
+  intro F hF
+  rcases List.mem_map.mp hF with ⟨α, _, rfl⟩
+  have hA : EqOneModPow (2 * m - 1) (oneSubMonomQPow α (2 * m)) := by
+    refine ⟨?_, ?_⟩
+    · unfold oneSubMonomQPow monomQPowSeries
+      rw [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_mk]
+      have hne : (0 : ℕ) ≠ 2 * m := by omega
+      simp [hne]
+    · intro d hd1 hdlt
+      unfold oneSubMonomQPow monomQPowSeries
+      rw [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_mk]
+      have h1 : d ≠ 0 := by omega
+      have h2 : d ≠ 2 * m := by omega
+      simp [h1, h2]
+  have hB : EqOneModPow (2 * m - 1) (invOneSubMonomQPow α (2 * m - 1)) := by
+    refine ⟨?_, ?_⟩
+    · unfold invOneSubMonomQPow
+      rw [PowerSeries.coeff_mk]
+      have hpos : 0 < 2 * m - 1 := by omega
+      simp only [hpos, dvd_zero, and_self, ↓reduceIte, Nat.zero_div, zero_nsmul]
+      rfl
+    · intro d hd1 hdlt
+      unfold invOneSubMonomQPow
+      rw [PowerSeries.coeff_mk]
+      have hnd : ¬ (2 * m - 1 ∣ d) :=
+        fun h => (not_le_of_gt hdlt) (Nat.le_of_dvd (by omega) h)
+      simp [hnd]
+  unfold qLayerSingle
+  rw [sq, sq]
+  exact eqOneModPow_mul (eqOneModPow_mul hA hA) (eqOneModPow_mul hB hB)
+
+private lemma adjointQProductTrunc_succ {N : ℕ} (L : List (Fin N → ℤ)) (M : ℕ) :
+    adjointQProductTrunc L (M + 1) = adjointQProductTrunc L M * qLayerList L (M + 1) := by
+  unfold adjointQProductTrunc
+  have hsplit : Finset.Icc 1 (M + 1) = insert (M + 1) (Finset.Icc 1 M) := by
+    ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+  have hnot : M + 1 ∉ Finset.Icc 1 M := by simp only [Finset.mem_Icc]; omega
+  rw [hsplit, Finset.prod_insert hnot, mul_comm]
+
+/-- **`(q)`-Adic Stabilization of Finite-Horizon Adjoint `q`-Products**:
+For every horizon `M ≥ d`, `[q^d] adjointQProductTrunc L M = [q^d] adjointQProductTrunc L d`. -/
+theorem coeff_adjointQProductTrunc_stabilize {N : ℕ} (L : List (Fin N → ℤ))
+    {d M : ℕ} (hdM : d ≤ M) :
+    PowerSeries.coeff d (adjointQProductTrunc L M) =
+      PowerSeries.coeff d (adjointQProductTrunc L d) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hdM
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.add_succ, adjointQProductTrunc_succ,
+      coeff_mul_eq_of_eqOneModPow _ (eqOneModPow_qLayerList L (by omega)) (by omega), ih (by omega)]
+
+/-- Canonical formal infinite `q`-product
+`∏_{m ≥ 1} ∏_{α ∈ L} ((1 - u^α q^{2m}) / (1 - u^α q^{2m-1}))^2` in `PowerSeries (LPolyQ N)`. -/
+def adjointQProduct {N : ℕ} (L : List (Fin N → ℤ)) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun d => PowerSeries.coeff d (adjointQProductTrunc L d)
+
+lemma coeff_adjointQProduct_eq_trunc {N : ℕ} (L : List (Fin N → ℤ)) {d M : ℕ} (hdM : d ≤ M) :
+    PowerSeries.coeff d (adjointQProduct L) =
+      PowerSeries.coeff d (adjointQProductTrunc L M) := by
+  unfold adjointQProduct
+  rw [PowerSeries.coeff_mk, coeff_adjointQProductTrunc_stabilize L hdM]
+
+lemma adjointQProduct_coeff_zero {N : ℕ} (L : List (Fin N → ℤ)) :
+    PowerSeries.coeff 0 (adjointQProduct L) = 1 := by
+  unfold adjointQProduct adjointQProductTrunc
+  rw [PowerSeries.coeff_mk]
+  have hemp : Finset.Icc 1 0 = ∅ := by decide
+  rw [hemp, Finset.prod_empty, PowerSeries.coeff_one]
+  simp
+
+lemma adjointQProduct_append {N : ℕ} (L₁ L₂ : List (Fin N → ℤ)) :
+    adjointQProduct (L₁ ++ L₂) = adjointQProduct L₁ * adjointQProduct L₂ := by
+  apply PowerSeries.ext
+  intro d
+  have hlayer : ∀ m : ℕ, qLayerList (L₁ ++ L₂) m = qLayerList L₁ m * qLayerList L₂ m := by
+    intro m; unfold qLayerList; rw [List.map_append, List.prod_append]
+  have htrunc : adjointQProductTrunc (L₁ ++ L₂) d =
+      adjointQProductTrunc L₁ d * adjointQProductTrunc L₂ d := by
+    unfold adjointQProductTrunc
+    simp_rw [hlayer]
+    exact Finset.prod_mul_distrib
+  rw [coeff_adjointQProduct_eq_trunc (L₁ ++ L₂) (le_refl d), htrunc,
+    PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [Finset.mem_antidiagonal] at hp
+  rw [coeff_adjointQProduct_eq_trunc L₁ (by omega : p.1 ≤ d),
+    coeff_adjointQProduct_eq_trunc L₂ (by omega : p.2 ≤ d)]
+
+lemma adjointQProduct_replicate {N : ℕ} (α : Fin N → ℤ) :
+    ∀ r : ℕ, adjointQProduct (List.replicate r α) = (adjointQProduct [α]) ^ r
+  | 0 => by
+    apply PowerSeries.ext
+    intro d
+    unfold adjointQProduct adjointQProductTrunc qLayerList
+    simp
+  | r + 1 => by
+    have hrep : List.replicate (r + 1) α = [α] ++ List.replicate r α := rfl
+    rw [hrep, adjointQProduct_append, adjointQProduct_replicate α r, pow_succ, mul_comm]
+
+/-- Logarithmic-derivative weight series `∑_{k ≥ 1} (w(k) / k) · (q d/dq g_{(k)}(q))` in
+`PowerSeries (LPolyQ N)`. -/
+def qLogWeightSeries {N : ℕ} (w : ℕ → LPolyQ N) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun d =>
+    ∑ k ∈ Finset.Icc 1 d,
+      algebraMap ℚ (LPolyQ N) (((d : ℚ) / (k : ℚ)) * PowerSeries.coeff d (gPartSeries k)) * w k
+
+/-- Cycle-index `q`-series `∑_{n ≥ 0} ∑_{λ ⊢ n} z_λ⁻¹ (∏_{k ∈ λ} w(k)) g_λ(q)` in
+`PowerSeries (LPolyQ N)`. -/
+def cycleIndexQSeries {N : ℕ} (w : ℕ → LPolyQ N) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun d =>
+    ∑ n ∈ Finset.range (d + 1),
+      ∑ lam : Partition n,
+        algebraMap ℚ (LPolyQ N)
+          ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+          (lam.parts.map w).prod
+
+private lemma eq_of_xDeriv_eq_mul {R : Type*} [CommRing R] [Algebra ℚ R]
+    (Ω F G : PowerSeries R)
+    (hΩ0 : PowerSeries.coeff 0 Ω = 0)
+    (h0 : PowerSeries.coeff 0 F = PowerSeries.coeff 0 G)
+    (hF : xDeriv F = Ω * F)
+    (hG : xDeriv G = Ω * G) :
+    F = G := by
+  apply PowerSeries.ext
+  intro d
+  induction d using Nat.strong_induction_on with
+  | ind d ih =>
+    cases d with
+    | zero => exact h0
+    | succ m =>
+      have hdF := congrArg (PowerSeries.coeff (m + 1)) hF
+      have hdG := congrArg (PowerSeries.coeff (m + 1)) hG
+      simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_mul] at hdF hdG
+      have hsum_eq :
+          (∑ p ∈ Finset.antidiagonal (m + 1),
+            PowerSeries.coeff p.1 Ω * PowerSeries.coeff p.2 F) =
+          (∑ p ∈ Finset.antidiagonal (m + 1),
+            PowerSeries.coeff p.1 Ω * PowerSeries.coeff p.2 G) := by
+        apply Finset.sum_congr rfl
+        intro p hp
+        rw [Finset.mem_antidiagonal] at hp
+        by_cases hp1 : p.1 = 0
+        · rw [hp1, hΩ0, zero_mul, zero_mul]
+        · rw [ih p.2 (by omega)]
+      have hmul_eq :
+          ((m + 1 : ℕ) : R) * PowerSeries.coeff (m + 1) F =
+            ((m + 1 : ℕ) : R) * PowerSeries.coeff (m + 1) G := by
+        rw [hdF, hdG, hsum_eq]
+      have hinv : algebraMap ℚ R (((m + 1 : ℕ) : ℚ)⁻¹) * ((m + 1 : ℕ) : R) = 1 := by
+        rw [← map_natCast (algebraMap ℚ R), ← map_mul,
+          inv_mul_cancel₀ (by positivity : ((m + 1 : ℕ) : ℚ) ≠ 0), map_one]
+      calc
+        PowerSeries.coeff (m + 1) F
+          = (algebraMap ℚ R (((m + 1 : ℕ) : ℚ)⁻¹) * ((m + 1 : ℕ) : R)) *
+              PowerSeries.coeff (m + 1) F := by rw [hinv, one_mul]
+        _ = algebraMap ℚ R (((m + 1 : ℕ) : ℚ)⁻¹) *
+              (((m + 1 : ℕ) : R) * PowerSeries.coeff (m + 1) F) := by ring
+        _ = algebraMap ℚ R (((m + 1 : ℕ) : ℚ)⁻¹) *
+              (((m + 1 : ℕ) : R) * PowerSeries.coeff (m + 1) G) := by rw [hmul_eq]
+        _ = (algebraMap ℚ R (((m + 1 : ℕ) : ℚ)⁻¹) * ((m + 1 : ℕ) : R)) *
+              PowerSeries.coeff (m + 1) G := by ring
+        _ = PowerSeries.coeff (m + 1) G := by rw [hinv, one_mul]
+
+private lemma xDeriv_list_map_prod_count (f : ℕ → PowerSeries ℚ) :
+    ∀ (L : List ℕ) (S : Finset ℕ), (∀ x ∈ L, x ∈ S) →
+      xDeriv ((L.map f).prod) =
+        ∑ k ∈ S,
+          ((L.count k : ℕ) : ℚ) • (xDeriv (f k) * ((removeOne k L).map f).prod)
+  | [], S, _ => by
+    have hd1 : xDeriv (1 : PowerSeries ℚ) = 0 := by
+      ext d; simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+      by_cases h : d = 0 <;> simp [h]
+    simp [hd1]
+  | a :: tl, S, hS => by
+    have ha_in : a ∈ S := hS a List.mem_cons_self
+    have htl_in : ∀ x ∈ tl, x ∈ S := fun x hx => hS x (List.mem_cons_of_mem a hx)
+    simp only [List.map_cons, List.prod_cons]
+    rw [xDeriv_mul, xDeriv_list_map_prod_count f tl S htl_in, Finset.mul_sum]
+    conv_rhs => rw [← Finset.insert_erase ha_in, Finset.sum_insert (Finset.notMem_erase a S)]
+    conv_lhs =>
+      arg 2
+      rw [← Finset.insert_erase ha_in, Finset.sum_insert (Finset.notMem_erase a S)]
+    rw [← add_assoc]
+    congr 1
+    · have hrem_aa : removeOne a (a :: tl) = tl := by simp [removeOne]
+      have hcnt_aa : (a :: tl).count a = 1 + tl.count a := by
+        rw [count_cons_nat, ite_eq_left_iff.mpr (fun h => False.elim (h rfl))]
+      rw [hrem_aa, hcnt_aa]
+      by_cases hatl : a ∈ tl
+      · have hprod_tl : f a * ((removeOne a tl).map f).prod = (tl.map f).prod := by
+          have hp := (removeOne_perm_cons hatl).map f
+          simpa using hp.prod_eq
+        have hpull :
+            f a * (((tl.count a : ℕ) : ℚ) • (xDeriv (f a) * ((removeOne a tl).map f).prod)) =
+              ((tl.count a : ℕ) : ℚ) • (xDeriv (f a) * (f a * ((removeOne a tl).map f).prod)) := by
+          simp only [Algebra.smul_def]; ring
+        rw [hpull, hprod_tl]
+        simp only [Algebra.smul_def, Nat.cast_add, Nat.cast_one, map_add, map_one]
+        ring
+      · have hc0 : tl.count a = 0 := List.count_eq_zero.mpr hatl
+        simp [hc0]
+    · apply Finset.sum_congr rfl
+      intro k hk
+      have hka : k ≠ a := (Finset.mem_erase.mp hk).1
+      have hrem_ka : removeOne k (a :: tl) = a :: removeOne k tl := by
+        simp [removeOne, Ne.symm hka]
+      have hcnt_ka : (a :: tl).count k = tl.count k := by
+        rw [count_cons_nat, ite_eq_right_iff.mpr (fun h => False.elim (hka h)), zero_add]
+      rw [hrem_ka, hcnt_ka, List.map_cons, List.prod_cons]
+      simp only [Algebra.smul_def]
+      ring
+
+private lemma coeff_gPartSeries_eq_zero_of_lt {d k : ℕ} (hdk : d < k) :
+    PowerSeries.coeff d (gPartSeries k) = 0 := by
+  unfold gPartSeries
+  rw [PowerSeries.coeff_mk]
+  by_cases hd0 : d = 0
+  · simp [hd0]
+  · have hnd : ¬ (k ∣ d) :=
+      fun h => (not_le_of_gt hdk) (Nat.le_of_dvd (Nat.pos_of_ne_zero hd0) h)
+    simp [hnd]
+
+private lemma xDeriv_cycleIndexQSeries {N : ℕ} (w : ℕ → LPolyQ N) :
+    xDeriv (cycleIndexQSeries w) = qLogWeightSeries w * cycleIndexQSeries w := by
+  apply PowerSeries.ext
+  intro d
+  cases d with
+  | zero =>
+    simp only [xDeriv, qLogWeightSeries, PowerSeries.coeff_mk, PowerSeries.coeff_mul]
+    have hant0 : Finset.antidiagonal 0 = {(0, 0)} := rfl
+    simp [hant0]
+  | succ d' =>
+    set d := d' + 1
+    have hd_pos : 1 ≤ d := by omega
+    simp only [xDeriv, cycleIndexQSeries, qLogWeightSeries, PowerSeries.coeff_mk]
+    have hlhs_d :
+        (d : LPolyQ N) *
+          (∑ n ∈ Finset.range (d + 1),
+            ∑ lam : Partition n,
+              algebraMap ℚ (LPolyQ N)
+                ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+                (lam.parts.map w).prod) =
+        ∑ n ∈ Finset.range (d + 1),
+          ∑ lam : Partition n,
+            algebraMap ℚ (LPolyQ N)
+              ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (xDeriv (gLambdaSeries lam))) *
+              (lam.parts.map w).prod := by
+      have hdn : (d : LPolyQ N) = algebraMap ℚ (LPolyQ N) (d : ℚ) :=
+        (map_natCast (algebraMap ℚ (LPolyQ N)) d).symm
+      rw [hdn, Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro n _
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro lam _
+      rw [← mul_assoc, ← map_mul]
+      congr 2
+      simp only [xDeriv, PowerSeries.coeff_mk]
+      ring
+    rw [hlhs_d]
+    have hlam_deriv : ∀ {n : ℕ}, n ≤ d → ∀ lam : Partition n,
+        PowerSeries.coeff d (xDeriv (gLambdaSeries lam)) =
+          ∑ k ∈ Finset.Icc 1 d,
+            ((lam.parts.count k : ℕ) : ℚ) *
+              PowerSeries.coeff d
+                (xDeriv (gPartSeries k) * ((removeOne k lam.parts).map gPartSeries).prod) := by
+      intro n hnd lam
+      unfold gLambdaSeries
+      have hS : ∀ x ∈ lam.parts, x ∈ Finset.Icc 1 d := by
+        intro x hx
+        rw [Finset.mem_Icc]
+        refine ⟨lam.pos x hx, ?_⟩
+        calc x ≤ lam.parts.sum := List.le_sum_of_mem hx
+          _ = n := lam.sum_eq
+          _ ≤ d := hnd
+      rw [xDeriv_list_map_prod_count gPartSeries lam.parts (Finset.Icc 1 d) hS, map_sum]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [PowerSeries.coeff_smul, smul_eq_mul]
+    have hlhs_swap :
+        (∑ n ∈ Finset.range (d + 1),
+          ∑ lam : Partition n,
+            algebraMap ℚ (LPolyQ N)
+              ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (xDeriv (gLambdaSeries lam))) *
+              (lam.parts.map w).prod) =
+        ∑ k ∈ Finset.Icc 1 d,
+          ∑ n ∈ Finset.range (d + 1),
+            ∑ lam : Partition n,
+              algebraMap ℚ (LPolyQ N)
+                ((zLambda lam : ℚ)⁻¹ * (((lam.parts.count k : ℕ) : ℚ) *
+                  PowerSeries.coeff d
+                    (xDeriv (gPartSeries k) * ((removeOne k lam.parts).map gPartSeries).prod))) *
+                (lam.parts.map w).prod := by
+      trans ∑ n ∈ Finset.range (d + 1),
+          ∑ k ∈ Finset.Icc 1 d,
+            ∑ lam : Partition n,
+              algebraMap ℚ (LPolyQ N)
+                ((zLambda lam : ℚ)⁻¹ * (((lam.parts.count k : ℕ) : ℚ) *
+                  PowerSeries.coeff d
+                    (xDeriv (gPartSeries k) * ((removeOne k lam.parts).map gPartSeries).prod))) *
+                (lam.parts.map w).prod
+      · apply Finset.sum_congr rfl
+        intro n hn
+        rw [Finset.mem_range] at hn
+        rw [Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro lam _
+        rw [hlam_deriv (by omega) lam, Finset.mul_sum, map_sum, Finset.sum_mul]
+      · exact Finset.sum_comm
+    rw [hlhs_swap]
+    have hinner_lhs : ∀ k ∈ Finset.Icc 1 d,
+        (∑ n ∈ Finset.range (d + 1),
+          ∑ lam : Partition n,
+            algebraMap ℚ (LPolyQ N)
+              ((zLambda lam : ℚ)⁻¹ * (((lam.parts.count k : ℕ) : ℚ) *
+                PowerSeries.coeff d
+                  (xDeriv (gPartSeries k) * ((removeOne k lam.parts).map gPartSeries).prod))) *
+              (lam.parts.map w).prod) =
+        ∑ p ∈ Finset.antidiagonal d,
+          ∑ m ∈ Finset.range (d - k + 1),
+            ∑ mu : Partition m,
+              (algebraMap ℚ (LPolyQ N)
+                ((((p.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff p.1 (gPartSeries k))) * w k) *
+              (algebraMap ℚ (LPolyQ N)
+                ((zLambda mu : ℚ)⁻¹ * PowerSeries.coeff p.2 (gLambdaSeries mu)) *
+                (mu.parts.map w).prod) := by
+      intro k hk
+      rw [Finset.mem_Icc] at hk
+      have hk_pos : 0 < k := by omega
+      have hsub_n : Finset.Icc k d ⊆ Finset.range (d + 1) := by
+        intro n hn; rw [Finset.mem_Icc] at hn; rw [Finset.mem_range]; omega
+      rw [← Finset.sum_subset hsub_n]
+      · have hbij_n :
+            (∑ n ∈ Finset.Icc k d,
+              ∑ lam : Partition n,
+                algebraMap ℚ (LPolyQ N)
+                  ((zLambda lam : ℚ)⁻¹ * (((lam.parts.count k : ℕ) : ℚ) *
+                    PowerSeries.coeff d
+                      (xDeriv (gPartSeries k) * ((removeOne k lam.parts).map gPartSeries).prod))) *
+                  (lam.parts.map w).prod) =
+            ∑ m ∈ Finset.range (d - k + 1),
+              ∑ mu : Partition m,
+                ∑ p ∈ Finset.antidiagonal d,
+                  (algebraMap ℚ (LPolyQ N)
+                    ((((p.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff p.1 (gPartSeries k))) * w k) *
+                  (algebraMap ℚ (LPolyQ N)
+                    ((zLambda mu : ℚ)⁻¹ * PowerSeries.coeff p.2 (gLambdaSeries mu)) *
+                    (mu.parts.map w).prod) := by
+          refine Finset.sum_bij (fun n _ => n - k) ?_ ?_ ?_ ?_
+          · intro n hn; rw [Finset.mem_Icc] at hn; rw [Finset.mem_range]; omega
+          · intro n1 hn1 n2 hn2 h; rw [Finset.mem_Icc] at hn1 hn2; omega
+          · intro m hm; rw [Finset.mem_range] at hm
+            exact ⟨m + k, Finset.mem_Icc.mpr (by omega), by omega⟩
+          · intro n hn
+            rw [Finset.mem_Icc] at hn
+            have hmk : (n - k) + k = n := by omega
+            let S_has_k := (Finset.univ : Finset (Partition n)).filter (fun lam => k ∈ lam.parts)
+            rw [← Finset.sum_subset (Finset.subset_univ S_has_k)]
+            · symm
+              refine Finset.sum_bij (fun mu _ => insertPart k hk_pos hmk mu) ?_ ?_ ?_ ?_
+              · intro mu _
+                simp only [S_has_k, Finset.mem_filter, Finset.mem_univ, true_and]
+                change k ∈ insertDesc k mu.parts
+                rw [(insertDesc_perm k mu.parts).mem_iff]
+                exact List.mem_cons_self
+              · intro mu1 _ mu2 _ heq
+                have hparts_eq : insertDesc k mu1.parts = insertDesc k mu2.parts :=
+                  congrArg Partition.parts heq
+                have hp1 := insertDesc_perm k mu1.parts
+                have hp2 := insertDesc_perm k mu2.parts
+                have hcons_perm : (k :: mu1.parts).Perm (k :: mu2.parts) :=
+                  hp1.symm.trans (hparts_eq ▸ hp2)
+                exact Partition.ext (sorted_eq_of_perm mu1.sorted mu2.sorted hcons_perm.cons_inv)
+              · intro lam hlam
+                simp only [S_has_k, Finset.mem_filter, Finset.mem_univ, true_and] at hlam
+                refine ⟨erasePart k lam hlam, Finset.mem_univ _, ?_⟩
+                apply Partition.ext
+                change insertDesc k (removeOne k lam.parts) = lam.parts
+                have hp : (insertDesc k (removeOne k lam.parts)).Perm lam.parts :=
+                  (insertDesc_perm k (removeOne k lam.parts)).trans (removeOne_perm_cons hlam)
+                exact sorted_eq_of_perm (insertDesc_sorted k (removeOne_sorted k lam.sorted))
+                  lam.sorted hp
+              · intro mu _
+                have hperm := insertDesc_perm k mu.parts
+                have hprod_w :
+                    ((insertPart k hk_pos hmk mu).parts.map w).prod =
+                      w k * (mu.parts.map w).prod := by
+                  change ((insertDesc k mu.parts).map w).prod = w k * (mu.parts.map w).prod
+                  rw [(hperm.map w).prod_eq, List.map_cons, List.prod_cons]
+                have hrem_eq :
+                    removeOne k (insertPart k hk_pos hmk mu).parts = mu.parts := by
+                  have hmem_ins : k ∈ (insertPart k hk_pos hmk mu).parts := by
+                    change k ∈ insertDesc k mu.parts
+                    rw [hperm.mem_iff]; exact List.mem_cons_self
+                  have hp_rem :
+                      (k :: removeOne k (insertPart k hk_pos hmk mu).parts).Perm (k :: mu.parts) :=
+                    (removeOne_perm_cons hmem_ins).trans hperm
+                  exact sorted_eq_of_perm
+                    (removeOne_sorted k (insertPart k hk_pos hmk mu).sorted)
+                    mu.sorted hp_rem.cons_inv
+                have hcnt :
+                    (insertPart k hk_pos hmk mu).parts.count k = mu.parts.count k + 1 := by
+                  change (insertDesc k mu.parts).count k = mu.parts.count k + 1
+                  rw [hperm.count_eq, count_cons_nat,
+                    ite_eq_left_iff.mpr (fun h => False.elim (h rfl)), Nat.add_comm]
+                rw [hprod_w, hrem_eq, hcnt, zLambda_insertPart]
+                change (∑ p ∈ Finset.antidiagonal d, _) =
+                  algebraMap ℚ (LPolyQ N)
+                    ((((k * (mu.parts.count k + 1)) * zLambda mu : ℕ) : ℚ)⁻¹ *
+                      (((mu.parts.count k + 1 : ℕ) : ℚ) *
+                        PowerSeries.coeff d (xDeriv (gPartSeries k) * gLambdaSeries mu))) *
+                    (w k * (mu.parts.map w).prod)
+                have hrat :
+                    (((k * (mu.parts.count k + 1)) * zLambda mu : ℕ) : ℚ)⁻¹ *
+                      ((mu.parts.count k + 1 : ℕ) : ℚ) =
+                    (k : ℚ)⁻¹ * (zLambda mu : ℚ)⁻¹ := by
+                  have hk_ne : (k : ℚ) ≠ 0 := by positivity
+                  have hc_ne : ((mu.parts.count k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
+                  have hz_ne : (zLambda mu : ℚ) ≠ 0 := by
+                    exact_mod_cast (ne_of_gt (zLambda_pos mu))
+                  push_cast
+                  field_simp [hk_ne, hc_ne, hz_ne]
+                have hrat' :
+                    (((k * (mu.parts.count k + 1)) * zLambda mu : ℕ) : ℚ)⁻¹ *
+                      (((mu.parts.count k + 1 : ℕ) : ℚ) *
+                        PowerSeries.coeff d (xDeriv (gPartSeries k) * gLambdaSeries mu)) =
+                    ((k : ℚ)⁻¹ * (zLambda mu : ℚ)⁻¹) *
+                      PowerSeries.coeff d (xDeriv (gPartSeries k) * gLambdaSeries mu) := by
+                  rw [← mul_assoc, hrat]
+                rw [hrat', PowerSeries.coeff_mul, Finset.mul_sum, map_sum,
+                  Finset.sum_mul]
+                apply Finset.sum_congr rfl
+                intro p _
+                have halg_split : ∀ (a b : ℚ) (X Y : LPolyQ N),
+                    (algebraMap ℚ (LPolyQ N) a * X) * (algebraMap ℚ (LPolyQ N) b * Y) =
+                      algebraMap ℚ (LPolyQ N) (a * b) * (X * Y) := by
+                  intro a b X Y; rw [map_mul]; ring
+                rw [halg_split]
+                congr 2
+                simp only [xDeriv, PowerSeries.coeff_mk]
+                ring
+            · intro lam _ hnot
+              simp only [S_has_k, Finset.mem_filter, Finset.mem_univ, true_and] at hnot
+              have hc0 : lam.parts.count k = 0 := List.count_eq_zero.mpr hnot
+              simp [hc0]
+        rw [hbij_n, Finset.sum_comm]
+        apply Finset.sum_congr rfl
+        intro m _
+        exact Finset.sum_comm
+      · intro n hn hnot
+        rw [Finset.mem_range] at hn
+        rw [Finset.mem_Icc] at hnot
+        have hnk : n < k := by omega
+        apply Finset.sum_eq_zero
+        intro lam _
+        have hk_not : k ∉ lam.parts := by
+          intro hmem
+          have hle : k ≤ n := by rw [← lam.sum_eq]; exact List.le_sum_of_mem hmem
+          omega
+        have hc0 : lam.parts.count k = 0 := List.count_eq_zero.mpr hk_not
+        simp [hc0]
+    rw [Finset.sum_congr rfl hinner_lhs, PowerSeries.coeff_mul]
+    simp only [PowerSeries.coeff_mk]
+    have hrhs_swap :
+        (∑ x ∈ Finset.antidiagonal d,
+          (∑ k ∈ Finset.Icc 1 x.1,
+            algebraMap ℚ (LPolyQ N) (((x.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff x.1 (gPartSeries k)) *
+              w k) *
+          (∑ n ∈ Finset.range (x.2 + 1),
+            ∑ lam : Partition n,
+              algebraMap ℚ (LPolyQ N)
+                ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff x.2 (gLambdaSeries lam)) *
+                (lam.parts.map w).prod)) =
+        ∑ k ∈ Finset.Icc 1 d,
+          ∑ x ∈ Finset.antidiagonal d,
+            ∑ m ∈ Finset.range (d - k + 1),
+              ∑ mu : Partition m,
+                (algebraMap ℚ (LPolyQ N)
+                  ((((x.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff x.1 (gPartSeries k))) * w k) *
+                (algebraMap ℚ (LPolyQ N)
+                  ((zLambda mu : ℚ)⁻¹ * PowerSeries.coeff x.2 (gLambdaSeries mu)) *
+                  (mu.parts.map w).prod) := by
+      trans ∑ x ∈ Finset.antidiagonal d,
+          ∑ k ∈ Finset.Icc 1 d,
+            ∑ m ∈ Finset.range (d - k + 1),
+              ∑ mu : Partition m,
+                (algebraMap ℚ (LPolyQ N)
+                  ((((x.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff x.1 (gPartSeries k))) * w k) *
+                (algebraMap ℚ (LPolyQ N)
+                  ((zLambda mu : ℚ)⁻¹ * PowerSeries.coeff x.2 (gLambdaSeries mu)) *
+                  (mu.parts.map w).prod)
+      · apply Finset.sum_congr rfl
+        intro x hx
+        rw [Finset.mem_antidiagonal] at hx
+        have hexp_k :
+            (∑ k ∈ Finset.Icc 1 x.1,
+              algebraMap ℚ (LPolyQ N)
+                (((x.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff x.1 (gPartSeries k)) * w k) =
+            ∑ k ∈ Finset.Icc 1 d,
+              algebraMap ℚ (LPolyQ N)
+                (((x.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff x.1 (gPartSeries k)) * w k := by
+          apply Finset.sum_subset (Finset.Icc_subset_Icc_right (by omega : x.1 ≤ d))
+          intro k hk_in hnot
+          rw [Finset.mem_Icc] at hk_in hnot
+          have hxk : x.1 < k := by omega
+          rw [coeff_gPartSeries_eq_zero_of_lt hxk]
+          simp
+        rw [hexp_k, Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro k hk
+        rw [Finset.mem_Icc] at hk
+        by_cases hkx : x.1 < k
+        · rw [coeff_gPartSeries_eq_zero_of_lt hkx]
+          simp
+        · have hx2_le : x.2 ≤ d - k := by omega
+          have hexp_m :
+              (∑ n ∈ Finset.range (x.2 + 1),
+                ∑ lam : Partition n,
+                  algebraMap ℚ (LPolyQ N)
+                    ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff x.2 (gLambdaSeries lam)) *
+                    (lam.parts.map w).prod) =
+              ∑ m ∈ Finset.range (d - k + 1),
+                ∑ mu : Partition m,
+                  algebraMap ℚ (LPolyQ N)
+                    ((zLambda mu : ℚ)⁻¹ * PowerSeries.coeff x.2 (gLambdaSeries mu)) *
+                    (mu.parts.map w).prod := by
+            apply Finset.sum_subset (Finset.range_mono (by omega))
+            intro m _ hnot
+            rw [Finset.mem_range] at hnot
+            apply Finset.sum_eq_zero
+            intro mu _
+            rw [gLambdaSeries_coeff_eq_zero_of_lt mu (by omega)]
+            simp
+          rw [hexp_m, Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro m _
+          rw [Finset.mul_sum]
+      · exact Finset.sum_comm
+    rw [hrhs_swap]
+
+/-- Logarithmic derivative series `∑_{s ≥ 1} (2 r) u^{s α} q^{r s}` of `(1 - u^α q^r)⁻²`. -/
+def geomLogSeries {N : ℕ} (α : Fin N → ℤ) (r : ℕ) : PowerSeries (LPolyQ N) :=
+  PowerSeries.mk fun n =>
+    if 0 < r ∧ 0 < n ∧ r ∣ n then lmonomQ ((n / r) • α) ((2 * r : ℕ) : ℚ) else 0
+
+private lemma xDeriv_oneSubMonomQPow {N : ℕ} (α : Fin N → ℤ) {r : ℕ} (hr : 1 ≤ r) :
+    xDeriv (oneSubMonomQPow α r) = - monomQPowSeries α r (r : ℚ) := by
+  apply PowerSeries.ext
+  intro d
+  unfold xDeriv oneSubMonomQPow monomQPowSeries
+  simp only [PowerSeries.coeff_mk, map_sub, map_neg, PowerSeries.coeff_one]
+  by_cases hd0 : d = 0
+  · subst hd0
+    have h0r : (0 : ℕ) ≠ r := by omega
+    simp [h0r]
+  · by_cases hdr : d = r
+    · subst hdr
+      simp only [hd0, ↓reduceIte, zero_sub, mul_neg]
+      rw [natCast_lpolyQ d]
+      unfold lmonomQ
+      rw [AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
+    · simp [hd0, hdr]
+
+private lemma monomQPowSeries_mul_invOneSubMonomQPow {N : ℕ} (α : Fin N → ℤ) {r : ℕ} (hr : 1 ≤ r) :
+    monomQPowSeries α r ((2 * r : ℕ) : ℚ) * invOneSubMonomQPow α r = geomLogSeries α r := by
+  apply PowerSeries.ext
+  intro d
+  rw [coeff_monomQPowSeries_mul]
+  unfold invOneSubMonomQPow geomLogSeries
+  simp only [PowerSeries.coeff_mk]
+  have hr_pos : 0 < r := by omega
+  by_cases hle : r ≤ d
+  · have hd_pos : 0 < d := by omega
+    simp only [hle, hr_pos, hd_pos, true_and, ↓reduceIte]
+    have hdvd_iff : r ∣ d ↔ r ∣ (d - r) := by
+      constructor
+      · rintro ⟨m, rfl⟩
+        exact ⟨m - 1, by rw [Nat.mul_sub_left_distrib, mul_one]⟩
+      · intro h
+        have heq : d = (d - r) + r := by omega
+        rw [heq]; exact dvd_add h (dvd_refl r)
+    by_cases hd : r ∣ d
+    · obtain ⟨m, rfl⟩ := hd
+      have hm1 : 1 ≤ m := by
+        rcases Nat.eq_zero_or_pos m with rfl | hm_pos
+        · omega
+        · exact hm_pos
+      have hdsub : r ∣ r * m - r := ⟨m - 1, by rw [Nat.mul_sub_left_distrib, mul_one]⟩
+      have hdiv1 : (r * m) / r = m := Nat.mul_div_right m hr_pos
+      have hdiv2 : (r * m - r) / r = m - 1 := by
+        have heq : r * m - r = r * (m - 1) := by rw [Nat.mul_sub_left_distrib, mul_one]
+        rw [heq, Nat.mul_div_right _ hr_pos]
+      simp only [dvd_mul_right, hdsub, ↓reduceIte, hdiv1, hdiv2]
+      unfold lmonomQ
+      rw [AddMonoidAlgebra.single_mul_single, mul_one]
+      have hnsm : α + (m - 1) • α = m • α := by
+        conv_rhs => rw [show m = 1 + (m - 1) by omega, add_nsmul, one_nsmul]
+      rw [hnsm]
+    · simp [hd, mt hdvd_iff.mpr hd]
+  · simp only [hle, hr_pos, true_and, ↓reduceIte]
+    by_cases hd0 : d = 0
+    · subst hd0; simp
+    · have hd_pos : 0 < d := Nat.pos_of_ne_zero hd0
+      have hnd : ¬ (r ∣ d) := fun h => hle (Nat.le_of_dvd hd_pos h)
+      simp [hd_pos, hnd]
+
+private lemma xDeriv_qLayerSingle {N : ℕ} (α : Fin N → ℤ) {m : ℕ} (hm : 1 ≤ m) :
+    xDeriv (qLayerSingle α m) =
+      (geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)) * qLayerSingle α m := by
+  have hr_even : 1 ≤ 2 * m := by omega
+  have hr_odd : 1 ≤ 2 * m - 1 := by omega
+  have hdouble : ∀ r : ℕ,
+      monomQPowSeries α r (r : ℚ) + monomQPowSeries α r (r : ℚ) =
+        monomQPowSeries α r ((2 * r : ℕ) : ℚ) := by
+    intro r
+    apply PowerSeries.ext
+    intro d
+    unfold monomQPowSeries
+    simp only [map_add, PowerSeries.coeff_mk]
+    by_cases h : d = r
+    · subst h
+      simp only [↓reduceIte]
+      unfold lmonomQ
+      rw [← AddMonoidAlgebra.single_add]
+      congr 1; push_cast; ring
+    · simp [h]
+  have hsq_num : ∀ {r : ℕ}, 1 ≤ r →
+      xDeriv ((oneSubMonomQPow α r) ^ 2) =
+        (- geomLogSeries α r) * (oneSubMonomQPow α r) ^ 2 := by
+    intro r hr
+    set A := oneSubMonomQPow α r
+    set B := invOneSubMonomQPow α r
+    have hAB : A * B = 1 := oneSubMonomQPow_mul_invOneSubMonomQPow α hr
+    have hdA : xDeriv A = - monomQPowSeries α r (r : ℚ) := xDeriv_oneSubMonomQPow α hr
+    have hMB : monomQPowSeries α r ((2 * r : ℕ) : ℚ) * B = geomLogSeries α r :=
+      monomQPowSeries_mul_invOneSubMonomQPow α hr
+    calc
+      xDeriv (A ^ 2)
+        = xDeriv (A * A) := by rw [sq]
+      _ = (xDeriv A + xDeriv A) * A := by rw [xDeriv_mul]; ring
+      _ = (- (monomQPowSeries α r (r : ℚ) + monomQPowSeries α r (r : ℚ))) * (1 * A) := by
+          rw [hdA, one_mul]; ring
+      _ = (- monomQPowSeries α r ((2 * r : ℕ) : ℚ)) * ((A * B) * A) := by rw [hdouble, hAB]
+      _ = (- (monomQPowSeries α r ((2 * r : ℕ) : ℚ) * B)) * A ^ 2 := by ring
+      _ = (- geomLogSeries α r) * A ^ 2 := by rw [hMB]
+  have hsq_den : ∀ {r : ℕ}, 1 ≤ r →
+      xDeriv ((invOneSubMonomQPow α r) ^ 2) =
+        geomLogSeries α r * (invOneSubMonomQPow α r) ^ 2 := by
+    intro r hr
+    set A := oneSubMonomQPow α r
+    set B := invOneSubMonomQPow α r
+    have hAB : A * B = 1 := oneSubMonomQPow_mul_invOneSubMonomQPow α hr
+    have hd1 : xDeriv (1 : PowerSeries (LPolyQ N)) = 0 := by
+      apply PowerSeries.ext
+      intro d
+      simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+      by_cases h : d = 0 <;> simp [h]
+    have hdAB : xDeriv A * B + A * xDeriv B = 0 := by
+      rw [← xDeriv_mul, hAB, hd1]
+    have hAxB : A * xDeriv B = monomQPowSeries α r (r : ℚ) * B := by
+      have h0 := hdAB
+      rw [xDeriv_oneSubMonomQPow α hr] at h0
+      calc
+        A * xDeriv B = ((- monomQPowSeries α r (r : ℚ)) * B + A * xDeriv B) +
+            monomQPowSeries α r (r : ℚ) * B := by ring
+        _ = 0 + monomQPowSeries α r (r : ℚ) * B := by rw [h0]
+        _ = monomQPowSeries α r (r : ℚ) * B := zero_add _
+    have hMB : monomQPowSeries α r ((2 * r : ℕ) : ℚ) * B = geomLogSeries α r :=
+      monomQPowSeries_mul_invOneSubMonomQPow α hr
+    calc
+      xDeriv (B ^ 2)
+        = 1 * xDeriv (B * B) := by rw [sq, one_mul]
+      _ = (A * B) * (xDeriv B * B + B * xDeriv B) := by rw [hAB, xDeriv_mul]
+      _ = (A * xDeriv B + A * xDeriv B) * B ^ 2 := by ring
+      _ = ((monomQPowSeries α r (r : ℚ) + monomQPowSeries α r (r : ℚ)) * B) * B ^ 2 := by
+          rw [hAxB]; ring
+      _ = (monomQPowSeries α r ((2 * r : ℕ) : ℚ) * B) * B ^ 2 := by rw [hdouble]
+      _ = geomLogSeries α r * B ^ 2 := by rw [hMB]
+  unfold qLayerSingle
+  rw [xDeriv_mul, hsq_num hr_even, hsq_den hr_odd]
+  ring
+
+private lemma xDeriv_qLayerList {N : ℕ} (L : List (Fin N → ℤ)) {m : ℕ} (hm : 1 ≤ m) :
+    xDeriv (qLayerList L m) =
+      (L.map fun α => geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)).sum *
+        qLayerList L m := by
+  induction L with
+  | nil =>
+    unfold qLayerList
+    simp only [List.map_nil, List.prod_nil, List.sum_nil, zero_mul]
+    apply PowerSeries.ext
+    intro d
+    simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    by_cases h : d = 0 <;> simp [h]
+  | cons α tl ih =>
+    unfold qLayerList at ih ⊢
+    simp only [List.map_cons, List.prod_cons, List.sum_cons]
+    rw [xDeriv_mul, xDeriv_qLayerSingle α hm, ih]
+    ring
+
+private lemma xDeriv_adjointQProductTrunc {N : ℕ} (L : List (Fin N → ℤ)) :
+    ∀ M : ℕ,
+      xDeriv (adjointQProductTrunc L M) =
+        (∑ m ∈ Finset.Icc 1 M,
+          (L.map fun α => geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)).sum) *
+          adjointQProductTrunc L M
+  | 0 => by
+    unfold adjointQProductTrunc
+    have hemp : Finset.Icc 1 0 = ∅ := by decide
+    rw [hemp, Finset.prod_empty, Finset.sum_empty, zero_mul]
+    apply PowerSeries.ext
+    intro d
+    simp only [xDeriv, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+    by_cases h : d = 0 <;> simp [h]
+  | M + 1 => by
+    rw [adjointQProductTrunc_succ, xDeriv_mul, xDeriv_adjointQProductTrunc L M,
+      xDeriv_qLayerList L (by omega)]
+    have hsplit : Finset.Icc 1 (M + 1) = insert (M + 1) (Finset.Icc 1 M) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hnot : M + 1 ∉ Finset.Icc 1 M := by simp only [Finset.mem_Icc]; omega
+    rw [hsplit, Finset.sum_insert hnot]
+    ring
+
+private lemma sum_Icc_odd_even {M : Type*} [AddCommGroup M] (g : ℕ → M) :
+    ∀ K : ℕ,
+      (∑ m ∈ Finset.Icc 1 K, (g (2 * m - 1) + g (2 * m))) =
+        ∑ r ∈ Finset.Icc 1 (2 * K), g r
+  | 0 => by simp
+  | K + 1 => by
+    have hs1 : Finset.Icc 1 (K + 1) = insert (K + 1) (Finset.Icc 1 K) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hn1 : K + 1 ∉ Finset.Icc 1 K := by simp only [Finset.mem_Icc]; omega
+    have hs2 : Finset.Icc 1 (2 * (K + 1)) =
+        insert (2 * K + 2) (insert (2 * K + 1) (Finset.Icc 1 (2 * K))) := by
+      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+    have hn2a : 2 * K + 2 ∉ insert (2 * K + 1) (Finset.Icc 1 (2 * K)) := by
+      simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+    have hn2b : 2 * K + 1 ∉ Finset.Icc 1 (2 * K) := by simp only [Finset.mem_Icc]; omega
+    rw [hs1, Finset.sum_insert hn1, sum_Icc_odd_even g K, hs2,
+      Finset.sum_insert hn2a, Finset.sum_insert hn2b]
+    have h1 : 2 * (K + 1) - 1 = 2 * K + 1 := by omega
+    have h2 : 2 * (K + 1) = 2 * K + 2 := by omega
+    rw [h1, h2]
+    abel
+
+private lemma coeff_geomLog_alt_sum_single {N : ℕ} (α : Fin N → ℤ) {n d : ℕ}
+    (hn1 : 1 ≤ n) (hnd : n ≤ d) :
+    PowerSeries.coeff n
+      (∑ m ∈ Finset.Icc 1 d, (geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m))) =
+    ∑ k ∈ Finset.Icc 1 n,
+      algebraMap ℚ (LPolyQ N) (((n : ℚ) / (k : ℚ)) * PowerSeries.coeff n (gPartSeries k)) *
+        lmonomQ (k • α) 2 := by
+  rw [map_sum]
+  let g : ℕ → LPolyQ N := fun r =>
+    if r % 2 = 1 then PowerSeries.coeff n (geomLogSeries α r)
+    else - PowerSeries.coeff n (geomLogSeries α r)
+  have hpair : ∀ m ∈ Finset.Icc 1 d,
+      PowerSeries.coeff n (geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)) =
+        g (2 * m - 1) + g (2 * m) := by
+    intro m hm
+    rw [Finset.mem_Icc] at hm
+    have hodd : (2 * m - 1) % 2 = 1 := by omega
+    have heven : (2 * m) % 2 ≠ 1 := by omega
+    dsimp [g]
+    rw [map_sub, sub_eq_add_neg, ite_eq_left_iff.mpr (fun h => False.elim (h hodd)),
+      ite_eq_right_iff.mpr (fun h => False.elim (heven h))]
+  rw [Finset.sum_congr rfl hpair, sum_Icc_odd_even g d]
+  have hsub_r : Finset.Icc 1 n ⊆ Finset.Icc 1 (2 * d) :=
+    Finset.Icc_subset_Icc_right (by omega)
+  rw [← Finset.sum_subset hsub_r]
+  · let D_set := (Finset.Icc 1 n).filter (fun r => r ∣ n)
+    rw [← Finset.sum_subset (Finset.filter_subset _ _ : D_set ⊆ Finset.Icc 1 n)]
+    · symm
+      rw [← Finset.sum_subset (Finset.filter_subset _ _ : D_set ⊆ Finset.Icc 1 n)]
+      · refine Finset.sum_bij (fun k _ => n / k) ?_ ?_ ?_ ?_
+        · intro k hk
+          simp only [Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+          rcases hk with ⟨⟨hk1, hkn⟩, ⟨r, hr⟩⟩
+          have hr_pos : 1 ≤ r := by
+            rcases Nat.eq_zero_or_pos r with rfl | hpos
+            · omega
+            · exact hpos
+          have hdiv : n / k = r := by rw [hr, Nat.mul_div_right r (by omega)]
+          rw [hdiv]
+          refine ⟨⟨hr_pos, ?_⟩, ⟨k, by rw [hr, mul_comm]⟩⟩
+          calc r ≤ k * r := Nat.le_mul_of_pos_left r (by omega)
+            _ = n := hr.symm
+        · intro k1 hk1 k2 hk2 heq
+          simp only [Finset.mem_filter, Finset.mem_Icc] at hk1 hk2
+          have h1 : k1 * (n / k1) = n := Nat.mul_div_cancel' hk1.2
+          have h2 : k2 * (n / k2) = n := Nat.mul_div_cancel' hk2.2
+          rw [heq] at h1
+          have hpos : 0 < n / k2 := by
+            rcases hk2.2 with ⟨r, hr⟩
+            have hr1 : 1 ≤ r := by
+              rcases Nat.eq_zero_or_pos r with rfl | hpos
+              · omega
+              · exact hpos
+            rw [hr, Nat.mul_div_right r (by omega)]; omega
+          exact Nat.eq_of_mul_eq_mul_right hpos (h1.trans h2.symm)
+        · intro r hr
+          simp only [Finset.mem_filter, Finset.mem_Icc] at hr
+          rcases hr with ⟨⟨hr1, hrn⟩, ⟨k, hk⟩⟩
+          have hk1 : 1 ≤ k := by
+            rcases Nat.eq_zero_or_pos k with rfl | hpos
+            · omega
+            · exact hpos
+          have hdiv1 : n / r = k := by rw [hk, Nat.mul_div_right k (by omega)]
+          have hdiv2 : n / k = r := by rw [hk, mul_comm, Nat.mul_div_right r (by omega)]
+          refine ⟨k, ?_, hdiv2⟩
+          simp only [Finset.mem_filter, Finset.mem_Icc]
+          refine ⟨⟨hk1, ?_⟩, ⟨r, by rw [hk, mul_comm]⟩⟩
+          calc k ≤ r * k := Nat.le_mul_of_pos_left k (by omega)
+            _ = n := hk.symm
+        · intro k hk
+          simp only [Finset.mem_filter, Finset.mem_Icc] at hk
+          rcases hk with ⟨⟨hk1, hkn⟩, hkdvd⟩
+          set r := n / k
+          have hkr : k * r = n := Nat.mul_div_cancel' hkdvd
+          have hr1 : 1 ≤ r := by
+            rcases Nat.eq_zero_or_pos r with hr0 | hpos
+            · rw [hr0, mul_zero] at hkr; omega
+            · exact hpos
+          have hrdvd : r ∣ n := ⟨k, by rw [← hkr, mul_comm]⟩
+          have hnr : n / r = k := by rw [← hkr, mul_comm, Nat.mul_div_right k (by omega)]
+          dsimp [g]
+          unfold geomLogSeries gPartSeries
+          simp only [PowerSeries.coeff_mk]
+          have hr_pos : 0 < r := by omega
+          have hk_pos : 0 < k := by omega
+          have hn_pos : 0 < n := by omega
+          simp only [hr_pos, hk_pos, hn_pos, hrdvd, hkdvd, and_self, ↓reduceIte, hnr]
+          change algebraMap ℚ (LPolyQ N)
+              (((n : ℚ) / (k : ℚ)) * (-1 : ℚ) ^ (r - 1)) * lmonomQ (k • α) 2 =
+            if r % 2 = 1 then lmonomQ (k • α) ((2 * r : ℕ) : ℚ)
+            else - lmonomQ (k • α) ((2 * r : ℕ) : ℚ)
+          have hnk_q : (n : ℚ) / (k : ℚ) = (r : ℚ) := by
+            have hk_ne : (k : ℚ) ≠ 0 := by positivity
+            have hkr_q : (k : ℚ) * (r : ℚ) = (n : ℚ) := by exact_mod_cast hkr
+            rw [← hkr_q, mul_div_cancel_left₀ _ hk_ne]
+          rw [hnk_q, ← Algebra.smul_def]
+          unfold lmonomQ
+          rw [AddMonoidAlgebra.smul_single, smul_eq_mul]
+          by_cases hodd : r % 2 = 1
+          · rw [ite_eq_left_iff.mpr (fun h => False.elim (h hodd))]
+            have hev_sub : Even (r - 1) := by
+              refine ⟨(r - 1) / 2, ?_⟩; omega
+            rw [hev_sub.neg_one_pow]
+            congr 1; push_cast; ring
+          · rw [ite_eq_right_iff.mpr (fun h => False.elim (hodd h)),
+              ← AddMonoidAlgebra.single_neg]
+            have hodd_sub : Odd (r - 1) := by
+              refine ⟨(r - 2) / 2, ?_⟩; omega
+            rw [hodd_sub.neg_one_pow]
+            congr 1; push_cast; ring
+      · intro k hk hnot
+        simp only [Finset.mem_filter] at hnot
+        have hndvd : ¬ (k ∣ n) := fun hd => hnot ⟨hk, hd⟩
+        unfold gPartSeries
+        rw [PowerSeries.coeff_mk]
+        simp [hndvd]
+    · intro r hr hnot
+      simp only [Finset.mem_filter] at hnot
+      have hndvd : ¬ (r ∣ n) := fun hd => hnot ⟨hr, hd⟩
+      dsimp [g]
+      unfold geomLogSeries
+      rw [PowerSeries.coeff_mk]
+      simp [hndvd]
+  · intro r hr hnot
+    rw [Finset.mem_Icc] at hr hnot
+    have hgt : n < r := by omega
+    have hndvd : ¬ (r ∣ n) :=
+      fun hd => (not_le_of_gt hgt) (Nat.le_of_dvd (by omega) hd)
+    dsimp [g]
+    unfold geomLogSeries
+    rw [PowerSeries.coeff_mk]
+    simp [hndvd]
+
+private lemma xDeriv_adjointQProduct {N : ℕ} (L : List (Fin N → ℤ)) :
+    xDeriv (adjointQProduct L) =
+      qLogWeightSeries (fun k => (L.map (fun α => lmonomQ (k • α) 2)).sum) *
+        adjointQProduct L := by
+  apply PowerSeries.ext
+  intro d
+  cases d with
+  | zero =>
+    simp only [xDeriv, qLogWeightSeries, PowerSeries.coeff_mk, PowerSeries.coeff_mul]
+    have hant0 : Finset.antidiagonal 0 = {(0, 0)} := rfl
+    simp [hant0]
+  | succ d' =>
+    set d := d' + 1
+    have hlhs :
+        PowerSeries.coeff d (xDeriv (adjointQProduct L)) =
+          PowerSeries.coeff d (xDeriv (adjointQProductTrunc L d)) := by
+      simp only [xDeriv, PowerSeries.coeff_mk,
+        coeff_adjointQProduct_eq_trunc L (le_refl d)]
+    rw [hlhs, xDeriv_adjointQProductTrunc L d, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+    apply Finset.sum_congr rfl
+    intro p hp
+    rw [Finset.mem_antidiagonal] at hp
+    rw [← coeff_adjointQProduct_eq_trunc L (by omega : p.2 ≤ d)]
+    congr 1
+    by_cases hp1 : p.1 = 0
+    · rw [hp1]
+      simp only [qLogWeightSeries, PowerSeries.coeff_mk]
+      have hemp : Finset.Icc 1 0 = ∅ := by decide
+      rw [hemp, Finset.sum_empty, map_sum]
+      apply Finset.sum_eq_zero
+      intro m _
+      have h0_list :
+          ∀ L' : List (Fin N → ℤ),
+            PowerSeries.coeff 0
+              ((L'.map fun α => geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)).sum) = 0 := by
+        intro L'
+        induction L' with
+        | nil => simp
+        | cons α tl ih =>
+          rw [List.map_cons, List.sum_cons, map_add, ih, add_zero, map_sub]
+          simp [geomLogSeries]
+      exact h0_list L
+    · have hp1_ge : 1 ≤ p.1 := by omega
+      have hp1_le : p.1 ≤ d := by omega
+      have hlist_coeff :
+          ∀ L' : List (Fin N → ℤ),
+            PowerSeries.coeff p.1
+              (∑ m ∈ Finset.Icc 1 d,
+                (L'.map fun α => geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m)).sum) =
+            ∑ k ∈ Finset.Icc 1 p.1,
+              algebraMap ℚ (LPolyQ N)
+                (((p.1 : ℚ) / (k : ℚ)) * PowerSeries.coeff p.1 (gPartSeries k)) *
+                (L'.map (fun α => lmonomQ (k • α) 2)).sum := by
+        intro L'
+        induction L' with
+        | nil => simp
+        | cons α tl ih =>
+          have hsplit_sum :
+              (∑ m ∈ Finset.Icc 1 d,
+                ((α :: tl).map fun β =>
+                  geomLogSeries β (2 * m - 1) - geomLogSeries β (2 * m)).sum) =
+              (∑ m ∈ Finset.Icc 1 d,
+                (geomLogSeries α (2 * m - 1) - geomLogSeries α (2 * m))) +
+              (∑ m ∈ Finset.Icc 1 d,
+                (tl.map fun β =>
+                  geomLogSeries β (2 * m - 1) - geomLogSeries β (2 * m)).sum) := by
+            rw [← Finset.sum_add_distrib]
+            apply Finset.sum_congr rfl
+            intro m _; simp
+          rw [hsplit_sum, map_add, coeff_geomLog_alt_sum_single α hp1_ge hp1_le, ih,
+            ← Finset.sum_add_distrib]
+          apply Finset.sum_congr rfl
+          intro k _
+          simp only [List.map_cons, List.sum_cons, mul_add]
+      rw [hlist_coeff L]
+      simp [qLogWeightSeries]
+
+theorem cycleIndexQSeries_eq_adjointQProduct {N : ℕ}
+    (w : ℕ → LPolyQ N) (L : List (Fin N → ℤ))
+    (hw : ∀ k : ℕ, w k = (L.map (fun α => lmonomQ (k • α) 2)).sum) :
+    cycleIndexQSeries w = adjointQProduct L := by
+  have hw_fun : w = fun k => (L.map (fun α => lmonomQ (k • α) 2)).sum := funext hw
+  subst hw_fun
+  apply eq_of_xDeriv_eq_mul
+    (qLogWeightSeries (fun k => (L.map (fun α => lmonomQ (k • α) 2)).sum))
+  · simp [qLogWeightSeries]
+  · rw [adjointQProduct_coeff_zero]
+    unfold cycleIndexQSeries
+    rw [PowerSeries.coeff_mk]
+    let p0 : Partition 0 :=
+      { parts := []
+        pos := by simp
+        sorted := by simp
+        sum_eq := by simp }
+    have huniv : (Finset.univ : Finset (Partition 0)) = {p0} := by
+      ext lam
+      simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
+      apply Partition.ext
+      cases h : lam.parts with
+      | nil => rfl
+      | cons a tl =>
+        have hpos := lam.pos a (by rw [h]; exact List.mem_cons_self)
+        have hsum := lam.sum_eq
+        rw [h, List.sum_cons] at hsum
+        omega
+    simp [huniv, p0, zLambda, gLambdaSeries]
+    exact AddMonoidAlgebra.one_def.symm
+  · exact xDeriv_cycleIndexQSeries _
+  · exact xDeriv_adjointQProduct L
+
+/-- **Theorem 7D-LHS (Langlands-Dual Orthogonal Adjoint `q`-Product Formula for Conjecture 6.2)**:
+For every rank `N ≥ 0`, the left-hand `q`-series `amdeberhanQSeriesLHS N` equals the normalized
+`SO(2N+1)` (type `B_N`) Weyl constant term of the infinite alternating `q`-product
+`∏_{m ≥ 1} ((1 - q^{2m}) / (1 - q^{2m-1}))^{2N} ∏_{α ∈ Φ(B_N)} ((1 - q^{2m} u^α) / (1 - q^{2m-1} u^α))^2`. -/
+theorem conjecture_6_2_orthogonal_product (N : ℕ) :
+    amdeberhanQSeriesLHS N =
+      PowerSeries.mk fun d =>
+        ((2 ^ N * N.factorial : ℕ) : ℚ)⁻¹ *
+          ctQ (intToQPoly (orthogonalKernel N) *
+            PowerSeries.coeff d
+              ((adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiBList N))) := by
+  ext d
+  simp only [amdeberhanQSeriesLHS, PowerSeries.coeff_mk]
+  have hW_ne : ((2 ^ N * N.factorial : ℕ) : ℚ) ≠ 0 := by
+    have hpos : 0 < 2 ^ N * N.factorial := Nat.mul_pos (by positivity) (Nat.factorial_pos N)
+    exact_mod_cast (ne_of_gt hpos)
+  suffices hmul :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) *
+        (∑ n ∈ Finset.range (d + 1),
+          ∑ lam : Partition n,
+            ((amdeberhanLHS N lam : ℚ) / (zLambda lam : ℚ)) *
+              PowerSeries.coeff d (gLambdaSeries lam)) =
+      ctQ (intToQPoly (orthogonalKernel N) *
+        PowerSeries.coeff d
+          ((adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiBList N))) by
+    rw [← hmul, inv_mul_cancel_left₀ hW_ne]
+  have hprod_eq :
+      (adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiBList N) =
+        cycleIndexQSeries (fun k => intToQPoly (orthogonalFactor N k)) := by
+    rw [cycleIndexQSeries_eq_adjointQProduct _ (orthAdjointList N) (intToQPoly_orthogonalFactor N)]
+    unfold orthAdjointList
+    rw [adjointQProduct_append, adjointQProduct_replicate]
+  rw [hprod_eq]
+  simp only [cycleIndexQSeries, PowerSeries.coeff_mk, Finset.mul_sum, ctQ_sum]
+  apply Finset.sum_congr rfl
+  intro n _
+  apply Finset.sum_congr rfl
+  intro lam _
+  have hlhs := amdeberhanLHS_eq_orthogonal_ct N lam
+  have hlhs_q :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) * (amdeberhanLHS N lam : ℚ) =
+        ctQ (intToQPoly (orthogonalKernel N * (lam.parts.map (orthogonalFactor N)).prod)) := by
+    rw [ctQ_intToQPoly]
+    exact_mod_cast hlhs
+  have hdiv :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) *
+        (((amdeberhanLHS N lam : ℚ) / (zLambda lam : ℚ)) *
+          PowerSeries.coeff d (gLambdaSeries lam)) =
+      ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+        (((2 ^ N * N.factorial : ℕ) : ℚ) * (amdeberhanLHS N lam : ℚ)) := by
+    ring
+  rw [hdiv, hlhs_q, map_mul, map_listProd, List.map_map, Function.comp_def]
+  have hpull :
+      intToQPoly (orthogonalKernel N) *
+        (algebraMap ℚ (LPolyQ N)
+          ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+          (List.map (fun k => intToQPoly (orthogonalFactor N k)) lam.parts).prod) =
+      algebraMap ℚ (LPolyQ N)
+        ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+        (intToQPoly (orthogonalKernel N) *
+          (List.map (fun k => intToQPoly (orthogonalFactor N k)) lam.parts).prod) := by
+    ring
+  rw [hpull, ctQ_algebraMap_mul]
+
+/-- **Theorem 7D-RHS (Langlands-Dual Symplectic Adjoint `q`-Product Formula for Conjecture 6.2)**:
+For every rank `N ≥ 0`, the right-hand `q`-series `amdeberhanQSeriesRHS N` equals the normalized
+`USp(2N)` (type `C_N`) Weyl constant term of the infinite alternating `q`-product
+`∏_{m ≥ 1} ((1 - q^{2m}) / (1 - q^{2m-1}))^{2N} ∏_{α ∈ Φ(C_N)} ((1 - q^{2m} u^α) / (1 - q^{2m-1} u^α))^2`. -/
+theorem conjecture_6_2_symplectic_product (N : ℕ) :
+    amdeberhanQSeriesRHS N =
+      PowerSeries.mk fun d =>
+        ((2 ^ N * N.factorial : ℕ) : ℚ)⁻¹ *
+          ctQ (intToQPoly (symplecticKernel N) *
+            PowerSeries.coeff d
+              ((adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiCList N))) := by
+  ext d
+  simp only [amdeberhanQSeriesRHS, PowerSeries.coeff_mk]
+  have hW_ne : ((2 ^ N * N.factorial : ℕ) : ℚ) ≠ 0 := by
+    have hpos : 0 < 2 ^ N * N.factorial := Nat.mul_pos (by positivity) (Nat.factorial_pos N)
+    exact_mod_cast (ne_of_gt hpos)
+  suffices hmul :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) *
+        (∑ n ∈ Finset.range (d + 1),
+          ∑ lam : Partition n,
+            ((amdeberhanRHS N lam : ℚ) / (zLambda lam : ℚ)) *
+              PowerSeries.coeff d (gLambdaSeries lam)) =
+      ctQ (intToQPoly (symplecticKernel N) *
+        PowerSeries.coeff d
+          ((adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiCList N))) by
+    rw [← hmul, inv_mul_cancel_left₀ hW_ne]
+  have hprod_eq :
+      (adjointQProduct [(0 : Fin N → ℤ)]) ^ N * adjointQProduct (phiCList N) =
+        cycleIndexQSeries (fun k => intToQPoly (symplecticFactor N k)) := by
+    rw [cycleIndexQSeries_eq_adjointQProduct _ (sympAdjointList N) (intToQPoly_symplecticFactor N)]
+    unfold sympAdjointList
+    rw [adjointQProduct_append, adjointQProduct_replicate]
+  rw [hprod_eq]
+  simp only [cycleIndexQSeries, PowerSeries.coeff_mk, Finset.mul_sum, ctQ_sum]
+  apply Finset.sum_congr rfl
+  intro n _
+  apply Finset.sum_congr rfl
+  intro lam _
+  have hrhs := amdeberhanRHS_eq_symplectic_ct N lam
+  have hrhs_q :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) * (amdeberhanRHS N lam : ℚ) =
+        ctQ (intToQPoly (symplecticKernel N * (lam.parts.map (symplecticFactor N)).prod)) := by
+    rw [ctQ_intToQPoly]
+    exact_mod_cast hrhs
+  have hdiv :
+      ((2 ^ N * N.factorial : ℕ) : ℚ) *
+        (((amdeberhanRHS N lam : ℚ) / (zLambda lam : ℚ)) *
+          PowerSeries.coeff d (gLambdaSeries lam)) =
+      ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+        (((2 ^ N * N.factorial : ℕ) : ℚ) * (amdeberhanRHS N lam : ℚ)) := by
+    ring
+  rw [hdiv, hrhs_q, map_mul, map_listProd, List.map_map, Function.comp_def]
+  have hpull :
+      intToQPoly (symplecticKernel N) *
+        (algebraMap ℚ (LPolyQ N)
+          ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+          (List.map (fun k => intToQPoly (symplecticFactor N k)) lam.parts).prod) =
+      algebraMap ℚ (LPolyQ N)
+        ((zLambda lam : ℚ)⁻¹ * PowerSeries.coeff d (gLambdaSeries lam)) *
+        (intToQPoly (symplecticKernel N) *
+          (List.map (fun k => intToQPoly (symplecticFactor N k)) lam.parts).prod) := by
+    ring
+  rw [hpull, ctQ_algebraMap_mul]
 
 end SymmetricRiordanEv

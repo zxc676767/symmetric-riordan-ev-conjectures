@@ -6,7 +6,7 @@
 //   rustc --edition 2021 -O -D warnings scripts/verify_symmetric_riordan_ev.rs -o verify_ev
 //   ./verify_ev
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Frac {
@@ -417,6 +417,249 @@ fn g_lambda_q_series(lam: &[i32], max_deg: usize) -> Vec<i128> {
     poly
 }
 
+fn sp4_molien_weyl_series(max_deg: usize) -> Vec<i128> {
+    // 8 roots of Phi(C_2)
+    let roots: [(i8, i8); 8] = [
+        (2, 0),
+        (-2, 0),
+        (0, 2),
+        (0, -2),
+        (1, 1),
+        (1, -1),
+        (-1, 1),
+        (-1, -1),
+    ];
+    // Build Sp(4) Weyl kernel Delta_{Sp(4)}(v_0, v_1)
+    let c0 = lpoly_add(&lpoly_var(2, 0, 1), &lpoly_var(2, 0, -1), 1);
+    let c1 = lpoly_add(&lpoly_var(2, 1, 1), &lpoly_var(2, 1, -1), 1);
+    let diff = lpoly_add(&c0, &c1, -1);
+    let cross = lpoly_mul(&diff, &diff);
+    let f0 = lpoly_add(
+        &lpoly_const(2, 2),
+        &lpoly_add(&lpoly_var(2, 0, 2), &lpoly_var(2, 0, -2), 1),
+        -1,
+    );
+    let f1 = lpoly_add(
+        &lpoly_const(2, 2),
+        &lpoly_add(&lpoly_var(2, 1, 2), &lpoly_var(2, 1, -2), 1),
+        -1,
+    );
+    let symp_ker = lpoly_mul(&cross, &lpoly_mul(&f0, &f1));
+    let max_ker_l1: i32 = symp_ker
+        .keys()
+        .map(|e| e[0].abs() + e[1].abs())
+        .max()
+        .unwrap_or(0);
+
+    let mut dp: Vec<HashMap<(i8, i8), i128>> = vec![HashMap::new(); max_deg + 1];
+    dp[0].insert((0, 0), 1);
+
+    // Multiply by ∏_{alpha in Phi(C_2)} (1 - t v^alpha)^{-2}
+    for &(r0, r1) in &roots {
+        for _ in 0..2 {
+            for d in 1..=max_deg {
+                let budget = 2 * ((max_deg - d) as i32) + max_ker_l1;
+                let prev: Vec<((i8, i8), i128)> =
+                    dp[d - 1].iter().map(|(&k, &v)| (k, v)).collect();
+                for ((e0, e1), val) in prev {
+                    if val == 0 {
+                        continue;
+                    }
+                    let n0 = e0 + r0;
+                    let n1 = e1 + r1;
+                    if (n0 as i32).abs() + (n1 as i32).abs() <= budget {
+                        *dp[d].entry((n0, n1)).or_insert(0) += val;
+                    }
+                }
+            }
+        }
+    }
+
+    // Extract ct_{v_0, v_1}[Delta_{Sp(4)} * dp[d]]
+    let mut ct_eight = vec![0i128; max_deg + 1];
+    for d in 0..=max_deg {
+        let mut s = 0i128;
+        for (ek, &ck) in &symp_ker {
+            let target = (-ek[0] as i8, -ek[1] as i8);
+            if let Some(&vp) = dp[d].get(&target) {
+                s += ck * vp;
+            }
+        }
+        ct_eight[d] = s;
+    }
+
+    // Multiply by scalar Cartan factor (1 - t)^{-4} and divide by |W(C_2)| = 8
+    for _ in 0..4 {
+        for d in 1..=max_deg {
+            ct_eight[d] += ct_eight[d - 1];
+        }
+    }
+    for d in 0..=max_deg {
+        assert_eq!(ct_eight[d] % 8, 0);
+        ct_eight[d] /= 8;
+    }
+    ct_eight
+}
+
+fn adjoint_q_product_ct(big_n: usize, is_symplectic: bool, max_deg: usize) -> Vec<i128> {
+    assert!((1..=4).contains(&big_n));
+    // Build Weyl kernel Delta_{O(2N+1)} or Delta_{Sp(2N)}
+    let mut cross = lpoly_const(big_n, 1);
+    for a in 0..big_n {
+        for b in (a + 1)..big_n {
+            let ca = lpoly_add(&lpoly_var(big_n, a, 1), &lpoly_var(big_n, a, -1), 1);
+            let cb = lpoly_add(&lpoly_var(big_n, b, 1), &lpoly_var(big_n, b, -1), 1);
+            let diff = lpoly_add(&ca, &cb, -1);
+            cross = lpoly_mul(&cross, &lpoly_mul(&diff, &diff));
+        }
+    }
+    let mut ker = cross;
+    for a in 0..big_n {
+        let exp = if is_symplectic { 2 } else { 1 };
+        let ca = lpoly_add(&lpoly_var(big_n, a, exp), &lpoly_var(big_n, a, -exp), 1);
+        let fa = lpoly_add(&lpoly_const(big_n, 2), &ca, -1);
+        ker = lpoly_mul(&ker, &fa);
+    }
+    let max_ker_l1: i32 = ker
+        .keys()
+        .map(|e| e.iter().map(|x| x.abs()).sum::<i32>())
+        .max()
+        .unwrap_or(0);
+
+    // Build root list Phi(B_N) or Phi(C_N)
+    let mut roots: Vec<[i8; 4]> = Vec::new();
+    let ax: i8 = if is_symplectic { 2 } else { 1 };
+    for a in 0..big_n {
+        for s in [ax, -ax] {
+            let mut r = [0i8; 4];
+            r[a] = s;
+            roots.push(r);
+        }
+    }
+    for a in 0..big_n {
+        for b in (a + 1)..big_n {
+            for sa in [1i8, -1] {
+                for sb in [1i8, -1] {
+                    let mut r = [0i8; 4];
+                    r[a] = sa;
+                    r[b] = sb;
+                    roots.push(r);
+                }
+            }
+        }
+    }
+    assert_eq!(roots.len(), 2 * big_n * big_n);
+
+    let mut dp: Vec<HashMap<[i8; 4], i128>> = vec![HashMap::new(); max_deg + 1];
+    dp[0].insert([0, 0, 0, 0], 1);
+
+    // Multiply root factors for r = 1..=max_deg:
+    // odd r = 2m - 1: (1 - q^r u^alpha)^{-2}
+    // even r = 2m:    (1 - q^r u^alpha)^{+2}
+    for r in 1..=max_deg {
+        if r % 2 == 1 {
+            for &alpha in &roots {
+                for _ in 0..2 {
+                    for d in r..=max_deg {
+                        let budget = 2 * ((max_deg - d) as i32) + max_ker_l1;
+                        let prev: Vec<([i8; 4], i128)> =
+                            dp[d - r].iter().map(|(&k, &v)| (k, v)).collect();
+                        for (e, val) in prev {
+                            if val == 0 {
+                                continue;
+                            }
+                            let ne = [
+                                e[0] + alpha[0],
+                                e[1] + alpha[1],
+                                e[2] + alpha[2],
+                                e[3] + alpha[3],
+                            ];
+                            let l1 = (ne[0] as i32).abs()
+                                + (ne[1] as i32).abs()
+                                + (ne[2] as i32).abs()
+                                + (ne[3] as i32).abs();
+                            if l1 <= budget {
+                                *dp[d].entry(ne).or_insert(0) += val;
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            for &alpha in &roots {
+                for _ in 0..2 {
+                    for d in (r..=max_deg).rev() {
+                        let budget = 2 * ((max_deg - d) as i32) + max_ker_l1;
+                        let prev: Vec<([i8; 4], i128)> =
+                            dp[d - r].iter().map(|(&k, &v)| (k, v)).collect();
+                        for (e, val) in prev {
+                            if val == 0 {
+                                continue;
+                            }
+                            let ne = [
+                                e[0] + alpha[0],
+                                e[1] + alpha[1],
+                                e[2] + alpha[2],
+                                e[3] + alpha[3],
+                            ];
+                            let l1 = (ne[0] as i32).abs()
+                                + (ne[1] as i32).abs()
+                                + (ne[2] as i32).abs()
+                                + (ne[3] as i32).abs();
+                            if l1 <= budget {
+                                *dp[d].entry(ne).or_insert(0) -= val;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Extract ct_u[ker * dp[d]]
+    let mut root_ct = vec![0i128; max_deg + 1];
+    for d in 0..=max_deg {
+        let mut s = 0i128;
+        for (ek, &ck) in &ker {
+            let mut target = [0i8; 4];
+            for a in 0..big_n {
+                target[a] = (-ek[a]) as i8;
+            }
+            if let Some(&vp) = dp[d].get(&target) {
+                s += ck * vp;
+            }
+        }
+        root_ct[d] = s;
+    }
+
+    // Multiply by scalar Cartan factor ∏_{m >= 1} ((1 - q^{2m}) / (1 - q^{2m-1}))^{2N}
+    for r in 1..=max_deg {
+        if r % 2 == 1 {
+            for _ in 0..(2 * big_n) {
+                for d in r..=max_deg {
+                    root_ct[d] += root_ct[d - r];
+                }
+            }
+        } else {
+            for _ in 0..(2 * big_n) {
+                for d in (r..=max_deg).rev() {
+                    root_ct[d] -= root_ct[d - r];
+                }
+            }
+        }
+    }
+
+    let mut weyl_order = (1i128) << big_n;
+    for j in 1..=(big_n as i128) {
+        weyl_order *= j;
+    }
+    for d in 0..=max_deg {
+        assert_eq!(root_ct[d] % weyl_order, 0);
+        root_ct[d] /= weyl_order;
+    }
+    root_ct
+}
+
 fn main() {
     println!("=== Symmetric Group Ev(lambda) & Orthogonal-Symplectic Weyl Duality Suite ===");
     let mut memo: BTreeMap<(Vec<i32>, Vec<i32>), i128> = BTreeMap::new();
@@ -617,15 +860,29 @@ fn main() {
             n
         );
     }
-    assert_eq!(
-        (h2_taylor[1], h2_taylor[3], h2_taylor[5], h2_taylor[7], h2_taylor[9]),
-        (0, 0, 0, 2, 10)
-    );
+    let h2_molien = sp4_molien_weyl_series(25);
+    let table1_expected: [i128; 26] = [
+        1, 0, 3, 0, 12, 0, 31, 2, 81, 10, 180, 36, 389, 104, 771, 262, 1481, 594, 2694, 1246,
+        4761, 2450, 8099, 4572, 13438, 8160,
+    ];
+    for n in 0..=25usize {
+        assert_eq!(
+            h2_taylor[n], table1_expected[n],
+            "Table 1 rational H_2(t) mismatch at n={}",
+            n
+        );
+        assert_eq!(
+            h2_molien[n], table1_expected[n],
+            "Table 1 Sp(4) Molien-Weyl mismatch at n={}",
+            n
+        );
+    }
     println!(
-        "[PASS] Theorem 6 (Gorenstein Rational GF H_2(t) & Odd Phase Transition 0,0,0 -> 2,10,36,...) verified"
+        "[PASS] Theorem 1.9 & Table 1 (Sp(4) Molien-Weyl == Rational H_2(t) for 0 <= n <= 25) verified"
     );
 
-    // 5. Inspect Conjecture 6.2 q-series up to q^16 for N = 1, 2, 3, 4!
+    // 5. Verify Conjecture 6.2 & Theorem 1.10(c) (Langlands-dual adjoint q-products)
+    //    up to q^16 against direct character sums for 1 <= N <= 4, and through q^24 at N = 3!
     for n_idx in [1usize, 2] {
         for d in 0..=(max_n as usize) {
             assert_eq!(
@@ -635,7 +892,30 @@ fn main() {
             );
         }
     }
-    println!("[PASS] Theorem 7 (Conjecture 6.2 for N=1, 2) verified up to q^16");
+    for big_n in 1..=4usize {
+        let orth_q = adjoint_q_product_ct(big_n, false, max_n as usize);
+        let symp_q = adjoint_q_product_ct(big_n, true, max_n as usize);
+        for d in 0..=(max_n as usize) {
+            assert_eq!(
+                q62_lhs[big_n][d],
+                Frac::from_int(orth_q[d]),
+                "Theorem 1.10(c) orthogonal q-product mismatch at N={}, d={}",
+                big_n,
+                d
+            );
+            assert_eq!(
+                q62_rhs[big_n][d],
+                Frac::from_int(symp_q[d]),
+                "Theorem 1.10(c) symplectic q-product mismatch at N={}, d={}",
+                big_n,
+                d
+            );
+        }
+    }
+    println!(
+        "[PASS] Theorem 1.10(a)-(c) (Direct character q-series == B_N / C_N adjoint q-products) verified for 1 <= N <= 4, 0 <= d <= 16"
+    );
+
     for big_n in [3usize, 4] {
         let mut diffs = Vec::new();
         for d in 0..=(max_n as usize) {
@@ -644,7 +924,32 @@ fn main() {
                 diffs.push((d, diff));
             }
         }
-        println!("Conjecture 6.2 check at N={} (0 <= d <= {}): nonzero diffs = {:?}", big_n, max_n, diffs);
+        println!(
+            "Conjecture 6.2 direct character check at N={} (0 <= d <= {}): nonzero diffs = {:?}",
+            big_n, max_n, diffs
+        );
     }
+
+    let n3_orth_24 = adjoint_q_product_ct(3, false, 24);
+    let n3_symp_24 = adjoint_q_product_ct(3, true, 24);
+    let table2_expected: [i128; 25] = [
+        1, 0, 3, -4, 15, -24, 62, -120, 255, -480, 948, -1788, 3349, -6072, 10977, -19508,
+        34233, -59184, 101402, -171816, 288141, -478328, 787359, -1285056, 2080060,
+    ];
+    for d in 0..=24usize {
+        assert_eq!(
+            n3_orth_24[d], n3_symp_24[d],
+            "N=3 Conjecture 6.2 discrepancy at d={}",
+            d
+        );
+        assert_eq!(
+            n3_orth_24[d], table2_expected[d],
+            "Table 2 coefficient mismatch at d={}",
+            d
+        );
+    }
+    println!(
+        "[PASS] Remark 8.1 & Table 2 (Q_3^LHS(q) == Q_3^RHS(q) through q^24, c_3(24) = 2080060) verified"
+    );
     println!("=== ALL VERIFICATION CHECKS PASSED ===");
 }

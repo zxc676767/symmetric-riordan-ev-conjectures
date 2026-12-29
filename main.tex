@@ -49,7 +49,7 @@ explaining the odd-parity phase transition from $0,0,0$ at $n = 1,3,5$ to $2,10,
 \item \textbf{Amdeberhan's $q$-series Conjecture~6.2 and Langlands-dual $q$-harmonic integrals}: We prove Conjecture~6.2 to all orders in $\mathbb{Q}[[q]]$ for $N \in \{1,2\}$ and up to order $q^{2N+1}$ for all $N \ge 0$, reformulate the general-$N$ series as Langlands-dual infinite $q$-product adjoint Haar integrals over $SO(2N+1)$ and $USp(2N)$, and uncover exact higher-rank cancellation at $N = 3$ through at least $q^{24}$.
 \item \textbf{Unified Weyl-duality proofs and full Lean~4 verification at $N = 1, 2$}: Via injective lattice endomorphisms of $\mathbb{Z}$ and $\mathbb{Z}^2$ ($B_2 \cong C_2$), Theorem~\ref{thm:weyl-duality} immediately yields Conjecture~2.3, the closed univariate constant-term formula and universal $c \ge 2$ scale invariance at $N = 1$, Conjecture~6.1 ($(1 - t^2)^{-3}$), and Questions~2.1 and~2.2 at $N = 2$.
 \end{enumerate}
-All core algebraic theorems ($21$ main theorem statements across $14{,}425$ lines of code, including the rational closed form of $H_2(t)$ and its $n = 7$ odd-parity phase transition) have been formally verified in Lean~4.37.1 with Mathlib4 using zero \texttt{sorry}s and zero custom axioms.
+All main theorems, intermediate propositions and lemmas, and foundational character-equivalence results ($40$ audited theorem statements across $16{,}157$ lines of code, including the rational closed form of $H_2(t)$, its $n = 7$ odd-parity phase transition, and the general-rank Langlands-dual infinite $q$-product representations of Conjecture~6.2) have been formally verified in Lean~4.37.1 with Mathlib4 using zero \texttt{sorry}s and zero custom axioms.
 \end{abstract}
 
 \maketitle
@@ -154,7 +154,7 @@ For every integer $N \ge 0$, every $n \ge 0$, and every partition $\lambda \vdas
 \end{theorem}
 
 \begin{remark}[Lie-theoretic interpretation]\label{rem:lie-meaning}
-If $g \in SO(2N+1)$ has eigenvalues $\{1, u_1, u_1^{-1},\dots,u_N, u_N^{-1}\}$ and $h \in USp(2N)$ has eigenvalues $\{u_1, u_1^{-1},\dots,u_N, u_N^{-1}\}$, then $\frac{1}{2^N N!}\Delta_{O(2N+1)}(u)$ and $\frac{1}{2^N N!}\Delta_{Sp(2N)}(u)$ are precisely the Weyl integration densities on maximal tori of $SO(2N+1)$ and $USp(2N)$, while
+If $g \in SO(2N+1)$ has eigenvalues $1, u_1^{\pm 1}, \dots, u_N^{\pm 1}$ and $h \in USp(2N)$ has eigenvalues $u_1^{\pm 1}, \dots, u_N^{\pm 1}$, then $\frac{1}{2^N N!}\Delta_{O(2N+1)}(u)$ and $\frac{1}{2^N N!}\Delta_{Sp(2N)}(u)$ are precisely the Weyl integration densities on maximal tori of $SO(2N+1)$ and $USp(2N)$, while
 \[
 \tau_k(u)^2 + 2\tau_k(u) - \tau_{2k}(u) = (1+\tau_k(u))^2 - (1+\tau_{2k}(u)) = 2\Tr\bigl(\Lambda^2(g^k)\bigr) = 2\Tr\bigl(\Ad_{SO(2N+1)}(g^k)\bigr),
 \]
@@ -331,18 +331,21 @@ To sum \eqref{eq:lhs-alt-extract} and \eqref{eq:rhs-alt-extract} over all shapes
 \left(\prod_{1 \le i < j \le 2N} (1 - y_i y_j)\right) \sum_{\substack{\mu : \ell(\mu) \le 2N \\ \mu' \text{ even}}} a_{\mu + \delta_{2N}}(y_1,\dots,y_{2N}) = a_{\delta_{2N}}(y_1,\dots,y_{2N}).
 \end{equation}
 Equivalently, $\sum_{\ell(\mu)\le 2N, \mu' \text{ even}} s_\mu(y_1,\dots,y_{2N}) = \prod_{1 \le i < j \le 2N} (1 - y_i y_j)^{-1}$.
-\item[(b)] \emph{(Even-row identity in $2N+1$ variables)} In $\mathbb{Z}[[x_1,\dots,x_{2N+1}]]$,
+\item[(b)] \emph{(Even-row identity in $2N+1$ variables)} In $\mathbb{Z}[[x_1,\dots,x_{2N+1}]]$, writing $x = (x_1,\dots,x_{2N+1})$,
 \begin{equation}\label{eq:littlewood-even-row}
-\left(\prod_{i=1}^{2N+1} (1 - x_i^2) \prod_{1 \le i < j \le 2N+1} (1 - x_i x_j)\right) \sum_{\substack{\mu : \ell(\mu) \le 2N+1 \\ \mu \text{ even}}} a_{\mu + \delta_{2N+1}}(x_1,\dots,x_{2N+1}) = a_{\delta_{2N+1}}(x_1,\dots,x_{2N+1}).
+\left(\prod_{i=1}^{2N+1} (1 - x_i^2) \prod_{1 \le i < j \le 2N+1} (1 - x_i x_j)\right) \sum_{\substack{\mu : \ell(\mu) \le 2N+1 \\ \mu \text{ even}}} a_{\mu + \delta_{2N+1}}(x) = a_{\delta_{2N+1}}(x).
 \end{equation}
 Equivalently, $\sum_{\ell(\mu)\le 2N+1, \mu \text{ even}} s_\mu(x_1,\dots,x_{2N+1}) = \prod_{i=1}^{2N+1}(1-x_i^2)^{-1} \prod_{1 \le i < j \le 2N+1}(1 - x_i x_j)^{-1}$.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (formalized division-freely in \texttt{Alternant.lean} and \texttt{CharacterDuality.lean}):
+Both identities follow from Schur's Pfaffian evaluation and Cauchy's determinantal identity (in our Lean~4 formalization, the corresponding finite-degree torus pairings are proved division-freely via Weyl's bialternant expansion \texttt{vdmPoly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant} in \texttt{Alternant.lean}, the paired-row characterization \texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired} in \texttt{Character\allowbreak Duality.lean}, and the Schur constant-term evaluations \texttt{ct\_\allowbreak sympEval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orthEval\_\allowbreak alternant\_\allowbreak sum} in \texttt{Weyl\allowbreak Duality.lean}):
 \begin{enumerate}
-\item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1, c_1, c_2, c_2, \dots, c_N, c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1, m_1, m_2+1, m_2, \dots, m_N+1, m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian $\operatorname{Pf}\bigl(\frac{y_i - y_j}{1 - y_i y_j}\bigr)_{1 \le i,j \le 2N} = \prod_{1 \le i < j \le 2N} \frac{y_i - y_j}{1 - y_i y_j}$.
+\item[(a)] For $M = 2N$, an even-column partition $\mu$ with $\ell(\mu) \le 2N$ has the form $\mu = (c_1, c_1, c_2, c_2, \dots, c_N, c_N)$ with $c_1 \ge c_2 \ge \dots \ge c_N \ge 0$. Since $\mu_{2r-1} + 2N - (2r-1) = (\mu_{2r} + 2N - 2r) + 1$, the strict exponent sequence $\beta = \mu + \delta_{2N}$ has the paired form $\beta = (m_1+1, m_1, m_2+1, m_2, \dots, m_N+1, m_N)$ with $m_r - m_{r+1} \ge 2$ and $m_N \ge 0$. Summing $\det(y_i^{\beta_j})$ over all such sequences evaluates by multilinearity and $\sum_{m \ge 0} (y_i^{m+1} y_j^m - y_i^m y_j^{m+1}) = \frac{y_i - y_j}{1 - y_i y_j}$ to the Schur Pfaffian
+\[
+\operatorname{Pf}\!\left(\frac{y_i - y_j}{1 - y_i y_j}\right)_{1 \le i,j \le 2N} = \prod_{1 \le i < j \le 2N} \frac{y_i - y_j}{1 - y_i y_j}.
+\]
 \item[(b)] Specializing the $(2N+2)$-variable even-column Schur Pfaffian identity of part~(a) at $y_{2N+2} = 1$ sends $\prod_{i=1}^{2N+1} \frac{x_i - 1}{1 - x_i} = (-1)^{2N+1}$, while on the alternant side telescoping adjacent column pairs $(m+1, m)$ against the last row of $1$'s annihilates all partitions with odd parts and leaves precisely the even-row alternants $a_{\mu + \delta_{2N+1}}(x_1,\dots,x_{2N+1})$, yielding \eqref{eq:littlewood-even-row}. \qedhere
 \end{enumerate}
 \end{proof}
@@ -388,7 +391,7 @@ Since $(2 - u_a^2 - u_a^{-2}) = -(u_a - u_a^{-1})^2$, multiplying by $(-1)^{N(N+
 \end{equation}
 and therefore, with $\beta_j = \mu_j + 2N - j$,
 \begin{equation}\label{eq:symp-ker-alt}
-\Delta_{Sp(2N)}(u)\, s_\mu(u_1,u_1^{-1},\dots,u_N,u_N^{-1}) = (-1)^{N(N+1)/2} \left(\prod_{a=1}^N (u_a - u_a^{-1})\right) \det\bigl(y_i^{\beta_j}\bigr)_{1 \le i,j \le 2N}.
+\Delta_{Sp(2N)}(u)\, s_\mu(y) = (-1)^{N(N+1)/2} \left(\prod_{a=1}^N (u_a - u_a^{-1})\right) \det\bigl(y_i^{\beta_j}\bigr)_{1 \le i,j \le 2N}.
 \end{equation}
 Now expand $\det(y_i^{\beta_j})_{1 \le i,j \le 2N}$ by pairing rows $(2a-1, 2a)$ corresponding to $(u_a, u_a^{-1})$ and extracting the constant term $\ct_u$: for each $a \in \{1,\dots,N\}$ and any two column exponents $\beta_p > \beta_q \ge 0$, the $2 \times 2$ minor on $(u_a, u_a^{-1})$ multiplied by $(u_a - u_a^{-1})$ has constant term
 \begin{align}
@@ -400,7 +403,7 @@ Now expand $\det(y_i^{\beta_j})_{1 \le i,j \le 2N}$ by pairing rows $(2a-1, 2a)$
 0 & \text{if $\beta_p - \beta_q \ge 2$.}
 \end{cases} \label{eq:minor-symp}
 \end{align}
-Because $\beta_1 > \beta_2 > \dots > \beta_{2N} \ge 0$ is strictly decreasing, a matching of $\{1,\dots,2N\}$ into $N$ pairs $(p_a < q_a)$ satisfies $\beta_{p_a} - \beta_{q_a} = 1$ for every $a = 1,\dots,N$ \emph{if and only if} the pairs are the adjacent pairs $\{1,2\}, \{3,4\}, \dots, \{2N-1, 2N\}$ (assigned to the $N$ row pairs in any of $N!$ permutations, all carrying the same sign) \emph{and} $\beta_{2r-1} - \beta_{2r} = 1$ for every $1 \le r \le N$. Since $\beta_{2r-1} - \beta_{2r} = \mu_{2r-1} - \mu_{2r} + 1$, this condition holds \emph{if and only if} $\mu_{2r-1} = \mu_{2r}$ for all $1 \le r \le N$, i.e., $\mu'$ has all even parts. In that case, each of the $N!$ assignments contributes $2^N$ after accounting for signs, giving $\ct_u[\Delta_{Sp(2N)}(u) s_\mu(y)] = 2^N N!$, and $0$ otherwise. This proves \eqref{eq:sp-schur-ct}, and substituting $F(y) = \prod_{k \in \lambda}(p_k(y)^2 + p_{2k}(y))$ immediately yields \eqref{eq:weyl-rhs}.
+Because $\beta_1 > \beta_2 > \dots > \beta_{2N} \ge 0$ is strictly decreasing, a matching of $\{1,\dots,2N\}$ into $N$ pairs $(p_a < q_a)$ satisfies $\beta_{p_a} - \beta_{q_a} = 1$ for every $a = 1,\dots,N$ \emph{if and only if} the pairs are the adjacent pairs $\{1,2\}, \{3,4\}, \dots, \{2N-1, 2N\}$ (assigned to the $N$ row pairs in any of $N!$ permutations, all carrying the same sign) \emph{and} $\beta_{2r-1} - \beta_{2r} = 1$ for every $1 \le r \le N$. Since $\beta_{2r-1} - \beta_{2r} = \mu_{2r-1} - \mu_{2r} + 1$, this condition holds \emph{if and only if} $\mu_{2r-1} = \mu_{2r}$ for all $1 \le r \le N$, i.e., $\mu'$ has all even parts. In that case, each of the $N!$ assignments contributes $2^N$ after accounting for signs, giving $\ct_u[\Delta_{Sp(2N)}(u) s_\mu(y)] = 2^N N!$, and $0$ otherwise. This proves \eqref{eq:sp-schur-ct}; applying \eqref{eq:sp-schur-ct} to the unsigned power-sum expansion \eqref{eq:ev-unsigned-ps} specialized at $y$ immediately yields \eqref{eq:weyl-rhs}.
 \end{enumerate}
 
 Now consider the orthogonal side $\LHS(N,\lambda)$. Specialize $2N+1$ variables to the $SO(2N+1)$ eigenvalue tuple
@@ -483,7 +486,7 @@ Let $n \ge 1$ and $\lambda \vdash n$.
 \begin{proof}
 For part~(a), let $\mu \in \mathcal{C}_2(2n)$. Since $\ell(\mu) \le 2$, we may write $\mu = (\mu_1, \mu_2)$ with $\mu_1 \ge \mu_2 \ge 0$ and $\mu_1 + \mu_2 = 2n$. The conjugate partition $\mu'$ consists of $\mu_2$ parts equal to $2$ and $\mu_1 - \mu_2$ parts equal to $1$. Thus every part of $\mu'$ is even if and only if $\mu_1 - \mu_2 = 0$, i.e., $\mu_1 = \mu_2 = n$.
 
-Part~(b) follows either by rim-hook pairing on $\Ev(\lambda)$ (as formalized directly via Murnaghan--Nakayama recursion in \texttt{WestremEv.lean}) or from the symmetric-function degree bound established in Section~\ref{sec:threshold} below (see \eqref{eq:mu1-gt-n-vanish}).
+Part~(b) follows from the symmetric-function leading-variable degree bound established in Section~\ref{sec:threshold} below (see \eqref{eq:mu1-gt-n-vanish}, formalized directly via the $x_0$-degree bound \texttt{sum\_\allowbreak Ev\_\allowbreak signed\_\allowbreak chi\_\allowbreak eq\_\allowbreak zero\_\allowbreak of\_\allowbreak head\_\allowbreak gt} in \texttt{WestremEv.lean}; see also \cite[Lemma~3.1]{HSW2026} for a rim-hook pairing argument).
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:conj-2-3}]
@@ -858,14 +861,14 @@ The numerator $N_2(t) = 1 - 2t^3 + 2t^4 + 3t^6 - 2t^7 + 3t^8 + 2t^{10} - 2t^{11}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact values of $h_2(n) := \sum_{\lambda \vdash n} \frac{1}{z_\lambda}\LHS(2,\lambda) = [t^n] H_2(t)$ for $0 \le n \le 24$, highlighting the odd-parity phase transition at $n = 7$.}\label{tab:h2}
+\caption{Exact values of $h_2(n) := \sum_{\lambda \vdash n} \frac{1}{z_\lambda}\LHS(2,\lambda) = [t^n] H_2(t)$ for $0 \le n \le 25$, highlighting the odd-parity phase transition at $n = 7$.}\label{tab:h2}
 \begin{tabular}{@{}rrrrrrrrrrrrrr@{}}
 \toprule
 $n$ (even) & $0$ & $2$ & $4$ & $6$ & $8$ & $10$ & $12$ & $14$ & $16$ & $18$ & $20$ & $22$ & $24$ \\
-$h_2(n)$ & $1$ & $3$ & $12$ & $35$ & $98$ & $238$ & $546$ & $1162$ & $2355$ & $4543$ & $8448$ & $15184$ & $26537$ \\
+$h_2(n)$ & $1$ & $3$ & $12$ & $31$ & $81$ & $180$ & $389$ & $771$ & $1481$ & $2694$ & $4761$ & $8099$ & $13438$ \\
 \midrule
 $n$ (odd) & $1$ & $3$ & $5$ & $\mathbf{7}$ & $\mathbf{9}$ & $\mathbf{11}$ & $\mathbf{13}$ & $\mathbf{15}$ & $\mathbf{17}$ & $\mathbf{19}$ & $\mathbf{21}$ & $\mathbf{23}$ & $25$ \\
-$h_2(n)$ & $0$ & $0$ & $0$ & $\mathbf{2}$ & $\mathbf{10}$ & $\mathbf{36}$ & $\mathbf{104}$ & $\mathbf{272}$ & $\mathbf{648}$ & $\mathbf{1440}$ & $\mathbf{3028}$ & $\mathbf{6072}$ & $11716$ \\
+$h_2(n)$ & $0$ & $0$ & $0$ & $\mathbf{2}$ & $\mathbf{10}$ & $\mathbf{36}$ & $\mathbf{104}$ & $\mathbf{262}$ & $\mathbf{594}$ & $\mathbf{1246}$ & $\mathbf{2450}$ & $\mathbf{4572}$ & $8160$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -915,7 +918,7 @@ where $\Phi(B_N) = \{\pm e_a : 1 \le a \le N\} \cup \{\pm e_a \pm e_b : 1 \le a 
 = 2 \sum_{m \ge 1} (-1)^m \log(1 - x q^m)
 = \log \prod_{m \ge 1} \left(\frac{1 - q^{2m} x}{1 - q^{2m-1} x}\right)^2,
 \]
-exponentiation yields \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int}. \qedhere
+exponentiation yields \eqref{eq:q62-orth-int} and \eqref{eq:q62-symp-int}. (In our Lean~4 formalization \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthogonal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak symplectic\_\allowbreak product}, we avoid analytic logarithms over Laurent rings by proving $(q)$-adic stabilization of the $M$-truncated finite $q$-products for $M \ge d$ and verifying that both sides satisfy the same first-order Euler differential equation $q \frac{d}{dq}\mathcal{F} = \Omega_L \mathcal{F}$ with $\mathcal{F}(0) = 1$ in $\mathbb{Q}[u_1^{\pm 1},\dots,u_N^{\pm 1}][[q]]$.) \qedhere
 \end{enumerate}
 \end{proof}
 
@@ -946,69 +949,90 @@ $c_3(d)$ & $101402$ & $-171816$ & $288141$ & $-478328$ & $787359$ & $-1285056$ &
 
 \section{Formal Verification in Lean 4 and Computational Audit}\label{sec:lean}
 
-To eliminate any possibility of subtle sign, multiplicity, boundary-case, or constant-term errors, we formalized the core algebraic theory and main theorem statements in the Lean~4 interactive theorem prover (\texttt{leanprover/lean4:v4.37.1}) built against \texttt{Mathlib4} (\texttt{v4.37.1}).
+\begingroup\emergencystretch=2em
+To eliminate any possibility of subtle sign, multiplicity, boundary-case, or constant-term errors, we formalized the entire algebraic theory, all intermediate propositions and lemmas, and all main theorem statements in the Lean~4 interactive theorem prover (\texttt{leanprover/lean4:v4.37.1}) built against \texttt{Mathlib4} (\texttt{v4.37.1}).
 
 \subsection{Architecture of the Lean~4 Formalization}
 
-The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files (the root import module \texttt{SymmetricRiordanEv.lean} of $10$ lines together with $8$ core modules) totaling $14{,}425$ lines of code, with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
+The Lean package \texttt{SymmetricRiordanEv} consists of $9$ source files (the root import module \texttt{SymmetricRiordanEv.lean} of $10$ lines together with $8$ core modules) totaling $16{,}157$ lines of code ($10 + 937 + 534 + 1{,}189 + 1{,}384 + 3{,}538 + 2{,}165 + 6{,}134 + 266 = 16{,}157$), with zero occurrences of \texttt{sorry}, zero \texttt{admit}s, zero \texttt{native\_decide}s, zero custom \texttt{axiom} declarations, and zero compiler warnings:
 \begin{enumerate}
-\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, Frobenius constant-term symmetric-group character evaluation (\texttt{chi}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$.
-\item \texttt{WestremEv.lean} ($534$ lines): Formal proof of Westrem's signed and unsigned power-sum factorizations on $\Ev(\lambda)$, first-row vanishing ($\mu_1 > n$), and reduction of $\mathcal{C}_2(2n)$ to the single two-row partition $(n,n)$.
-\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and division-free bialternant and Littlewood identities.
-\item \texttt{CharacterDuality.lean} ($1{,}367$ lines): Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation, and sign-conjugate character duality (\texttt{chi\_conj}).
-\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonal\allowbreak Kernel} and \texttt{symplectic\allowbreak Kernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation, and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_\allowbreak eq\_\allowbreak orthogonal\_\allowbreak ct} and \texttt{amdeberhanRHS\_\allowbreak eq\_\allowbreak symplectic\_\allowbreak ct}).
-\item \texttt{MainTheorems.lean} ($2{,}120$ lines): Injective lattice constant-term invariance, complete proofs of Theorem~\ref{thm:conj-2-3} (Conjecture~2.3, closed constant term, and universal scale invariance), Theorem~\ref{thm:n2} ($N = 2$ via $B_2 \cong C_2$), and Theorem~\ref{thm:threshold-dichotomy} (Top-Row Reduction \texttt{signedEvSum\_\allowbreak prependTop}, threshold $n \le 2N+1$, $+8$ counterexample family $\lambda_N = (2N-1,2,1)$, and complete $N \in \{1,2\}$ classification dichotomy).
-\item \texttt{GeneratingFunctions.lean} ($4{,}589$ lines): Universal cycle-index differential recurrence over arbitrary commutative $\mathbb{Q}$-algebras, logarithmic-derivative Molien--Weyl series in \texttt{PowerSeries (LPolyQ N)}, complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak rational\_\allowbreak gf}, and $n = 7$ odd-parity phase transition \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak odd\_\allowbreak phase\_\allowbreak transition}), and Theorem~\ref{thm:conj-6-2}(a)--(b) (Conjecture~6.2 for $N \in \{1,2\}$ and $d \le 2N+1$).
-\item \texttt{AxiomAudit.lean} ($141$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $21$ main theorems depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\item \texttt{Defs.lean} ($937$ lines): Foundational definitions of integer partitions (\texttt{Partition n}), conjugate partitions, centralizer orders \texttt{zLambda}, Frobenius constant-term symmetric-group character evaluation (\texttt{chi}) and zero-padding invariance (\texttt{chi\_\allowbreak eq\_\allowbreak frobeniusEval}), the indexed $\Ev(\lambda)$ family, shape predicates $\mathcal{R}_{2N+1}(2n)$ and $\mathcal{C}_{2N}(2n)$, the sums \texttt{amdeberhanLHS} and \texttt{amdeberhanRHS}, and $N$-variable Laurent polynomials $\texttt{LPoly N} = \mathbb{Z}[\mathbb{Z}^N]$.
+\item \texttt{WestremEv.lean} ($534$ lines): Formal proofs of Lemma~\ref{lem:ev-powersum} (\texttt{sum\_\allowbreak Ev\_\allowbreak signed\_\allowbreak pSum} and \texttt{sum\_\allowbreak Ev\_\allowbreak unsigned\_\allowbreak pSum}) and Lemma~\ref{lem:first-row-vanish}(b) (\texttt{sum\_\allowbreak Ev\_\allowbreak signed\_\allowbreak chi\_\allowbreak eq\_\allowbreak zero\_\allowbreak of\_\allowbreak head\_\allowbreak gt}).
+\item \texttt{Alternant.lean} ($1{,}189$ lines): Multivariate Vandermonde alternants, Schur determinant expansions, and Weyl's division-free bialternant identity (\texttt{vdmPoly\_\allowbreak mul\_\allowbreak symm\_\allowbreak eq\_\allowbreak sum\_\allowbreak alternant}).
+\item \texttt{CharacterDuality.lean} ($1{,}384$ lines): Partition conjugation involution (\texttt{conj\_\allowbreak conj}), paired-row characterization of $\mathcal{C}_{2N}(2n)$ (\texttt{mem\_\allowbreak Rc\_\allowbreak set\_\allowbreak iff\_\allowbreak paired}), Maya-diagram complement-reversal duality, formal equivalence of \texttt{chi} with Murnaghan--Nakayama rim-hook evaluation (\texttt{charList\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}), and sign-conjugate character duality (\texttt{chi\_\allowbreak conj}).
+\item \texttt{WeylDuality.lean} ($3{,}538$ lines): Classical Weyl kernels \texttt{orthogonal\allowbreak Kernel} and \texttt{symplectic\allowbreak Kernel}, torus specializations, $2\times 2$ minor constant-term reductions, parity skew-kernel/Pfaffian cancellation (\texttt{ct\_\allowbreak sympEval\_\allowbreak alternant} and \texttt{two\_\allowbreak pow\_\allowbreak orthEval\_\allowbreak alternant\_\allowbreak sum}), and complete proofs of Theorem~\ref{thm:weyl-duality} (\texttt{amdeberhanLHS\_\allowbreak eq\_\allowbreak orthogonal\_\allowbreak ct} and \texttt{amdeberhanRHS\_\allowbreak eq\_\allowbreak symplectic\_\allowbreak ct}).
+\item \texttt{MainTheorems.lean} ($2{,}165$ lines): Lemma~\ref{lem:inj-lattice} (\texttt{ct\_\allowbreak mapLattice\_\allowbreak of\_\allowbreak injective}), Lemma~\ref{lem:first-row-vanish}(a) (\texttt{Rc\_\allowbreak set\_\allowbreak two\_\allowbreak eq\_\allowbreak singleton}), Lemma~\ref{lem:conj-diff} (\texttt{amdeberhan\_\allowbreak sub\_\allowbreak eq\_\allowbreak boundary\_\allowbreak signedEvSum}), and complete proofs of Theorem~\ref{thm:conj-2-3}, Theorem~\ref{thm:n2}, and Theorem~\ref{thm:threshold-dichotomy}.
+\item \texttt{GeneratingFunctions.lean} ($6{,}134$ lines): Proposition~\ref{prop:cycle-index} (\texttt{cycleIndexSum\_\allowbreak recurrence} and \texttt{cycleIndexSum\_\allowbreak eq\_\allowbreak coeff\_\allowbreak molienProductSeries}), complete proof of Theorem~\ref{thm:conj-6-1} (Conjecture~6.1), complete proof of Theorem~\ref{thm:n2-gf}(a)--(b) ($10$-weight $Sp(4)$ Molien--Weyl series, $14$th-degree Gorenstein rational closed form \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak rational\_\allowbreak gf}, and $n = 7$ odd-parity phase transition \texttt{question\_\allowbreak 2\_1\_N2\_\allowbreak odd\_\allowbreak phase\_\allowbreak transition}), $(q)$-adic finite-horizon product stabilization (\texttt{coeff\_\allowbreak adjointQProductTrunc\_\allowbreak stabilize}), and complete proof of Theorem~\ref{thm:conj-6-2}(a)--(c) (including \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak orthogonal\_\allowbreak product} and \texttt{conjecture\_\allowbreak 6\_2\_\allowbreak symplectic\_\allowbreak product} for all $N \ge 0$).
+\item \texttt{AxiomAudit.lean} ($266$ lines): Compile-time \texttt{\#guard\_msgs in \#print axioms} audit verifying that every one of the $40$ audited theorems, propositions, and lemmas depends solely on Lean's three standard foundational axioms \texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.\allowbreak sound}.
 \end{enumerate}
 
-Regarding the semantic specification of symmetric-group characters, \texttt{chi mu lam} in \texttt{Defs.lean} is defined directly via Frobenius's constant-term character formula (\texttt{chi\_\allowbreak eq\_\allowbreak frobeniusEval}), giving a self-contained algebraic specification independent of external character-table libraries. To ensure full agreement with standard combinatorial character evaluation, \texttt{Character\allowbreak Duality.lean} formally proves that \texttt{chi} satisfies the Murnaghan--Nakayama rim-hook recurrence (\texttt{charList\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}) as well as transpose sign duality (\texttt{chi\_conj}).
+Regarding the semantic specification of symmetric-group characters, \texttt{chi mu lam} in \texttt{Defs.lean} is defined directly via Frobenius's constant-term character formula (\texttt{chi\_\allowbreak eq\_\allowbreak frobeniusEval}), giving a self-contained algebraic specification independent of external character-table libraries. To ensure full agreement with standard combinatorial character evaluation, \texttt{Character\allowbreak Duality.lean} formally proves that \texttt{chi} satisfies the Murnaghan--Nakayama rim-hook recurrence (\texttt{charList\_\allowbreak cons\_\allowbreak eq\_\allowbreak sum\_\allowbreak maya}) as well as transpose sign duality (\texttt{chi\_\allowbreak conj}).
 
-Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and their formal Lean~4 identifiers.
+Table~\ref{tab:lean-map} summarizes the complete correspondence between the $40$ audited results of this paper and their formal Lean~4 identifiers.
 
 \begin{table}[htbp]
 \centering
-\caption{Correspondence between paper theorems and formally verified Lean~4.37.1 theorems.}\label{tab:lean-map}
-\footnotesize
+\caption{Complete correspondence between paper results and the $40$ formally verified, axiom-audited Lean~4.37.1 theorems.}\label{tab:lean-map}
+\scriptsize
 \begin{tabular}{@{}lll@{}}
 \toprule
-Paper Result & Lean~4 Identifier & Module \\
+Paper Result / Specification & Lean~4 Identifier & Module \\
 \midrule
-Theorem~\ref{thm:weyl-duality} ($O(2N+1)$ LHS) & \texttt{amdeberhanLHS\_eq\_orthogonal\_ct} & \texttt{WeylDuality.lean} \\
-Theorem~\ref{thm:weyl-duality} ($Sp(2N)$ RHS) & \texttt{amdeberhanRHS\_eq\_symplectic\_ct} & \texttt{WeylDuality.lean} \\
-Theorem~\ref{thm:conj-2-3}(a) (Conj.~2.3, all $\lambda$) & \texttt{conjecture\_2\_3\_all\_partitions} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:conj-2-3}(a) ($(n,n)$ form) & \texttt{conjecture\_2\_3\_two\_row\_form} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:conj-2-3}(b) (Closed $N=1$ ct) & \texttt{conjecture\_2\_3\_closed\_ct} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:conj-2-3}(c) (Scale invariance) & \texttt{conjecture\_2\_3\_scale\_invariance} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:n2} (Quest.~2.2 at $N=2$) & \texttt{question\_2\_2\_N2\_all\_partitions} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:n2} (Quest.~2.1 at $N=2$) & \texttt{question\_2\_1\_N2\_all\_n} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:threshold-dichotomy}(a) (Top-row red.) & \texttt{signedEvSum\_prependTop} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:threshold-dichotomy}(b) ($n \le 2N+1$) & \texttt{amdeberhan\_eq\_below\_threshold} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:threshold-dichotomy}(d) ($N \in \{1,2\}$ iff) & \texttt{universal\_partition\_dichotomy} & \texttt{MainTheorems.lean} \\
-Theorem~\ref{thm:conj-6-1} ($(1-t^2)^3 H_1(t)=1$) & \texttt{conjecture\_6\_1\_powerSeries} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-1} (Conj.~6.1 LHS) & \texttt{conjecture\_6\_1\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-1} (Conj.~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:n2-gf}(a) ($Sp(4)$ Molien--Weyl) & \texttt{question\_2\_1\_N2\_molien\_weyl} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:n2-gf}(b) (Rational $H_2(t)$) & \texttt{question\_2\_1\_N2\_rational\_gf} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:n2-gf}(b) ($n=7$ odd transition) & \texttt{question\_2\_1\_N2\_odd\_phase\_transition} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=1$) & \texttt{conjecture\_6\_2\_N1} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-2}(a) (Conj.~6.2, $N=2$) & \texttt{conjecture\_6\_2\_N2} & \texttt{GeneratingFunctions.lean} \\
-Theorem~\ref{thm:conj-6-2}(b) ($d \le 2N+1$) & \texttt{conjecture\_6\_2\_below\_threshold} & \texttt{GeneratingFunctions.lean} \\
+Frobenius character padding invariance & \texttt{chi\_eq\_frobeniusEval} & \texttt{Defs.lean} \\
+Partition conjugation involution $(\mu')' = \mu$ & \texttt{conj\_conj} & \texttt{CharacterDuality.lean} \\
+Paired-row characterization of $\mathcal{C}_{2N}(2n)$ & \texttt{mem\_Rc\_set\_iff\_paired} & \texttt{CharacterDuality.lean} \\
+Murnaghan--Nakayama rim-hook recurrence & \texttt{charList\_cons\_eq\_sum\_maya} & \texttt{CharacterDuality.lean} \\
+Transpose character duality \eqref{eq:conj-char} & \texttt{chi\_conj} & \texttt{CharacterDuality.lean} \\
+Lemma~\ref{lem:ev-powersum} (signed $\Ev(\lambda)$ power sums) & \texttt{sum\_Ev\_signed\_pSum} & \texttt{WestremEv.lean} \\
+Lemma~\ref{lem:ev-powersum} (unsigned $\Ev(\lambda)$ power sums) & \texttt{sum\_Ev\_unsigned\_pSum} & \texttt{WestremEv.lean} \\
+Proposition~\ref{prop:littlewood} (Weyl bialternant form) & \texttt{vdmPoly\_mul\_symm\_eq\_sum\_alternant} & \texttt{Alternant.lean} \\
+Proposition~\ref{prop:littlewood}(a) / \eqref{eq:sp-schur-ct} ($Sp(2N)$ Schur ct) & \texttt{ct\_sympEval\_alternant} & \texttt{WeylDuality.lean} \\
+Proposition~\ref{prop:littlewood}(b) / \eqref{eq:orth-schur-ct} ($O(2N+1)$ Schur ct) & \texttt{two\_pow\_orthEval\_alternant\_sum} & \texttt{WeylDuality.lean} \\
+Theorem~\ref{thm:weyl-duality} ($O(2N+1)$ Weyl ct, LHS) & \texttt{amdeberhanLHS\_eq\_orthogonal\_ct} & \texttt{WeylDuality.lean} \\
+Theorem~\ref{thm:weyl-duality} ($Sp(2N)$ Weyl ct, RHS) & \texttt{amdeberhanRHS\_eq\_symplectic\_ct} & \texttt{WeylDuality.lean} \\
+Lemma~\ref{lem:inj-lattice} (injective lattice $\ct$ invariance) & \texttt{ct\_mapLattice\_of\_injective} & \texttt{MainTheorems.lean} \\
+Lemma~\ref{lem:first-row-vanish}(a) ($\mathcal{C}_2(2n) = \{(n,n)\}$) & \texttt{Rc\_set\_two\_eq\_singleton} & \texttt{MainTheorems.lean} \\
+Lemma~\ref{lem:first-row-vanish}(b) ($\mu_1 > n$ vanishing) & \texttt{sum\_Ev\_signed\_chi\_eq\_zero\_of\_head\_gt} & \texttt{WestremEv.lean} \\
+Theorem~\ref{thm:conj-2-3}(a) (Conj.~2.3, all $\lambda \vdash n$) & \texttt{conjecture\_2\_3\_all\_partitions} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(a) (explicit two-row $(n,n)$ form) & \texttt{conjecture\_2\_3\_two\_row\_form} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(b) (closed $N=1$ constant term) & \texttt{conjecture\_2\_3\_closed\_ct} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:conj-2-3}(c) (universal scale invariance) & \texttt{conjecture\_2\_3\_scale\_invariance} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:n2} (Question~2.2 at $N=2$, all $\lambda$) & \texttt{question\_2\_2\_N2\_all\_partitions} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:n2} (Question~2.1 at $N=2$, all $n$) & \texttt{question\_2\_1\_N2\_all\_n} & \texttt{MainTheorems.lean} \\
+Lemma~\ref{lem:conj-diff} (boundary discrepancy \eqref{eq:lhs-rhs-diff}) & \texttt{amdeberhan\_sub\_eq\_boundary\_signedEvSum} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(a) (top-row reduction) & \texttt{signedEvSum\_prependTop} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(b) (threshold $n \le 2N+1$) & \texttt{amdeberhan\_eq\_below\_threshold} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(c) ($\lambda_N \mapsto +8$ for $N \ge 3$) & \texttt{counterexample\_N\_ge\_3} & \texttt{MainTheorems.lean} \\
+Theorem~\ref{thm:threshold-dichotomy}(d) ($N \in \{1,2\}$ dichotomy) & \texttt{universal\_partition\_dichotomy} & \texttt{MainTheorems.lean} \\
+Proposition~\ref{prop:cycle-index}(a) (cycle-index recurrence) & \texttt{cycleIndexSum\_recurrence} & \texttt{GeneratingFunctions.lean} \\
+Proposition~\ref{prop:cycle-index}(b) (Molien--Weyl series) & \texttt{cycleIndexSum\_eq\_coeff\_molienProductSeries} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-1} ($(1-t^2)^3 H_1(t) = 1$) & \texttt{conjecture\_6\_1\_powerSeries} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-1} (Conjecture~6.1 LHS) & \texttt{conjecture\_6\_1\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-1} (Conjecture~6.1 RHS) & \texttt{conjecture\_6\_1\_rhs\_closed\_form} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(a) ($Sp(4)$ Molien--Weyl series) & \texttt{question\_2\_1\_N2\_molien\_weyl} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(b) (rational closed form $H_2(t)$) & \texttt{question\_2\_1\_N2\_rational\_gf} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:n2-gf}(b) ($n=7$ odd phase transition) & \texttt{question\_2\_1\_N2\_odd\_phase\_transition} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(c) ($(q)$-adic product stabilization) & \texttt{coeff\_adjointQProductTrunc\_stabilize} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(a) (Conjecture~6.2, $N=1$) & \texttt{conjecture\_6\_2\_N1} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(a) (Conjecture~6.2, $N=2$) & \texttt{conjecture\_6\_2\_N2} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(b) (agreement for $d \le 2N+1$) & \texttt{conjecture\_6\_2\_below\_threshold} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(c) ($B_N$ $q$-product \eqref{eq:q62-orth-int}) & \texttt{conjecture\_6\_2\_orthogonal\_product} & \texttt{GeneratingFunctions.lean} \\
+Theorem~\ref{thm:conj-6-2}(c) ($C_N$ $q$-product \eqref{eq:q62-symp-int}) & \texttt{conjecture\_6\_2\_symplectic\_product} & \texttt{GeneratingFunctions.lean} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Standalone Rust Computational Verification Suite}
 
-In addition to the Lean~4 formalization, the standalone zero-dependency Rust program \texttt{scripts/verify\_symmetric\_riordan\_ev.rs} independently computes symmetric-group characters via beta-number rim-hook recursion and exact $128$-bit rational arithmetic, checking:
+In addition to the Lean~4 formalization, the standalone zero-dependency Rust program \texttt{scripts/\allowbreak verify\_\allowbreak symmetric\_\allowbreak riordan\_\allowbreak ev.rs} independently computes symmetric-group characters via beta-number rim-hook recursion, torus Weyl constant terms, and exact $128$-bit rational arithmetic, checking:
 \begin{itemize}
 \item Theorem~\ref{thm:weyl-duality}, Theorem~\ref{thm:conj-2-3}, Theorem~\ref{thm:n2}, and Theorem~\ref{thm:threshold-dichotomy}(b) exhaustively across all $915$ partitions $\lambda \vdash n$ for $0 \le n \le 16$ and $1 \le N \le 4$;
 \item Universal scale invariance (Theorem~\ref{thm:conj-2-3}(c)) for $c \in \{2,3,4\}$ and all $\eta \vdash m$ ($1 \le m \le 5$);
 \item Top-row character reduction across all pairs $(\lambda,\nu) \vdash n$ ($1 \le n \le 8$) and the $+8$ counterexample discrepancy on $\lambda_N = (2N-1,2,1)$ for $3 \le N \le 7$, as well as the $N = 3, n = 12$ discrepancy $1040$ vs.\ $1041$;
-\item Theorem~\ref{thm:conj-6-1} (Conjecture~6.1) and the rational Taylor expansion of $H_2(t)$ in Theorem~\ref{thm:n2-gf}(b) against direct symmetric-group character sums for $0 \le n \le 16$;
-\item Conjecture~6.2 for $1 \le N \le 4$ through $q^{16}$.
+\item Theorem~\ref{thm:conj-6-1} (Conjecture~6.1) for $0 \le n \le 16$, and all $26$ entries of Table~\ref{tab:h2} ($0 \le n \le 25$) simultaneously from the rational closed form $H_2(t)$ (Theorem~\ref{thm:n2-gf}(b)), the $10$-weight $Sp(4)$ Molien--Weyl constant term (Theorem~\ref{thm:n2-gf}(a)), and direct symmetric-group character sums ($0 \le n \le 16$);
+\item Theorem~\ref{thm:conj-6-2}(a)--(c) for $1 \le N \le 4$ through $q^{16}$ (comparing direct character $q$-series against both Langlands-dual adjoint $q$-products \eqref{eq:q62-orth-int}--\eqref{eq:q62-symp-int}), together with exact $N = 3$ cancellation $\mathcal{Q}^{\LHS}_3(q) = \mathcal{Q}^{\RHS}_3(q)$ all the way through $q^{24}$ matching all $25$ entries of Table~\ref{tab:q62-n3} ($c_3(24) = 2{,}080{,}060$).
 \end{itemize}
+\endgroup
 
 \begin{thebibliography}{99}
 
